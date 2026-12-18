@@ -403,7 +403,7 @@ jobs:
   ## Tag in git
   tag:
     name: Tag in GitHub
-    if: needs.setup.outputs.should_tag == 'true'
+    if: always() && needs.setup.outputs.should_tag == 'true' && needs.build.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
 
     needs:
       - setup
@@ -427,7 +427,7 @@ jobs:
   ## Generate a GitHub Release
   release:
     name: Create GitHub Release
-    if: needs.setup.outputs.should_release == 'true'
+    if: always() && needs.setup.outputs.should_release == 'true' && needs.build.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
 
     needs:
       - setup
@@ -446,6 +446,7 @@ jobs:
         path: nuget
 
     - name: Build Changelog
+      id: build_changelog
       uses: mikepenz/release-changelog-builder-action@v6
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
