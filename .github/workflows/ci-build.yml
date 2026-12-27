@@ -3,7 +3,9 @@ run-name: CIBuild_${{ github.event_name }}_${{ github.ref_name }}_${{ github.run
 
 env:
   PRODUCT_NAME: DNX.Extensions
-  PRODUCT_VERSION: 2.0
+  # NOTE: PRODUCT_MAJOR_VERSION / PRODUCT_MINOR_VERSION are read from Directory.Build.props
+  # (VersionMajor / VersionMinor) in the setup job - that file is the single source of truth
+  # for the product version
   PRIMARY_BRANCH_NAME: main
   DOTNET_VERSION: |
     8.0.x
@@ -34,6 +36,10 @@ on:
 
   workflow_dispatch:
 
+# Least privilege: every job gets a read-only token unless it asks for more below
+permissions:
+  contents: read
+
 jobs:
   ##########################################################
   ## Pipeline Configuration and Setup
@@ -43,6 +49,25 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false   # nothing here pushes with git
+
+    - name: Read Product Version from Directory.Build.props
+      run: |
+        major=$(sed -n 's:.*<VersionMajor>\([0-9][0-9]*\)</VersionMajor>.*:\1:p' Directory.Build.props | tr -d '\r')
+        minor=$(sed -n 's:.*<VersionMinor>\([0-9][0-9]*\)</VersionMinor>.*:\1:p' Directory.Build.props | tr -d '\r')
+
+        if [ -z "${major}" ] || [ -z "${minor}" ]
+        then
+          echo "::error file=Directory.Build.props::Could not read VersionMajor / VersionMinor"
+          exit 1
+        fi
+
+        echo "PRODUCT_MAJOR_VERSION=${major}" >> $GITHUB_ENV
+        echo "PRODUCT_MINOR_VERSION=${minor}" >> $GITHUB_ENV
+
     - name: Get Current Build Date
       run: echo "build_date=$(date +'%y%j')" >> $GITHUB_ENV
 
@@ -121,6 +146,11 @@ jobs:
               release_is_prerelease=true
             fi
         fi
+        # Dependabot runs only ever get a read-only token, so a release can't be created from them
+        if [ "${{ github.actor }}" == "dependabot[bot]" ]
+        then
+            should_release=false
+        fi
 
         echo "should_release=${should_release}" >> $GITHUB_ENV
         echo "release_is_draft=${release_is_draft}" >> $GITHUB_ENV
@@ -157,6 +187,11 @@ jobs:
         then
             should_publish=true
         fi
+        # Dependabot runs can't reach the NuGet OIDC secret, so the push would only ever fail
+        if [ "${{ github.actor }}" == "dependabot[bot]" ]
+        then
+            should_publish=false
+        fi
 
         echo "should_publish=${should_publish}" >> $GITHUB_ENV
 
@@ -177,10 +212,10 @@ jobs:
         echo "package_suffix=${package_suffix}" >> $GITHUB_ENV
 
     - name: Set Product Version
-      run: echo "product_version=${{ env.PRODUCT_VERSION }}" >> $GITHUB_ENV
+      run: echo "product_version=${{ env.PRODUCT_MAJOR_VERSION }}.${{ env.PRODUCT_MINOR_VERSION }}" >> $GITHUB_ENV
 
     - name: Set Assembly Version
-      run: echo "assembly_version=${{ env.PRODUCT_VERSION }}.${{ env.build_date }}.${{ github.run_number }}${{ github.run_attempt }}" >> $GITHUB_ENV
+      run: echo "assembly_version=${{ env.product_version }}.${{ env.build_date }}.${{ github.run_number }}${{ github.run_attempt }}" >> $GITHUB_ENV
 
     - name: Set Package Version
       run: echo "package_version=${{ env.assembly_version }}${{ env.package_suffix }}" >> $GITHUB_ENV
@@ -205,6 +240,11 @@ jobs:
   build:
     name: Build .NET (${{ matrix.os }})
 
+    permissions:
+      contents: read
+      checks: write         # dotnet-test-reporter publishes the test results check
+      pull-requests: write  # test results and coverage comments on a PR
+
     needs: setup
 
     strategy:
@@ -217,6 +257,8 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false   # nothing here pushes with git
 
     - name: Install .NET SDK
       uses: actions/setup-dotnet@v6
@@ -239,7 +281,10 @@ jobs:
       run: ./BuildAll.ps1
 
     - name: Restore NuGet packages
-      run: dotnet restore
+      # NuGet audit runs at restore and only warns; CI turns its vulnerability findings into
+      # errors so a newly disclosed advisory stops the build instead of scrolling past in the log.
+      # Local builds keep them as warnings.
+      run: dotnet restore -warnaserror:NU1902,NU1903,NU1904
 
     - name: Verify generated files (Linux)
       if: matrix.os == 'ubuntu-latest'
@@ -353,6 +398,8 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false   # nothing here pushes with git
 
     - name: Install .NET SDK
       uses: actions/setup-dotnet@v6
@@ -374,6 +421,7 @@ jobs:
     if: needs.setup.outputs.should_publish == 'true'
 
     permissions:
+      contents: read
       id-token: write  # enable GitHub OIDC token issuance for this job
 
     needs:
@@ -403,6 +451,10 @@ jobs:
   ## Tag in git
   tag:
     name: Tag in GitHub
+
+    permissions:
+      contents: write     # create the version tag
+
     if: always() && needs.setup.outputs.should_tag == 'true' && needs.build.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
 
     needs:
@@ -427,6 +479,11 @@ jobs:
   ## Generate a GitHub Release
   release:
     name: Create GitHub Release
+
+    permissions:
+      contents: write       # create the release and upload its assets
+      pull-requests: read   # changelog builder reads PRs
+
     if: always() && needs.setup.outputs.should_release == 'true' && needs.build.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
 
     needs:
@@ -439,6 +496,9 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v7
+      with:
+        fetch-depth: 0               # the changelog builder needs the tag history
+        persist-credentials: false   # changelog and release use the API, not git push
 
     - uses: actions/download-artifact@v8
       with:
@@ -446,7 +506,7 @@ jobs:
         path: nuget
 
     - name: Build Changelog
-      id: build_changelog
+      id: build_changelog      # Create Release reads steps.build_changelog.outputs.changelog
       uses: mikepenz/release-changelog-builder-action@v6
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

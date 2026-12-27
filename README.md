@@ -62,6 +62,15 @@ or via the .NET CLI:
 | `Threading` ([docs](docs/Threading.md)) | Thread-start helpers, producer/consumer queue, named mutexes, `Task` helpers (timeout, fire-and-forget, aggregated `WhenAll` failures) |
 | `Validation` ([docs](docs/Validation.md)) | `Guard` - expression-based parameter guard clauses, capturing the parameter name automatically |
 
+## Versioning
+
+The major and minor numbers are set in one place - `VersionMajor` and `VersionMinor` in
+[Directory.Build.props](Directory.Build.props) - which is also where the CI build
+([ci-build.yml](.github/workflows/ci-build.yml)) reads them from. Local builds are
+`<major>.<minor>.0.0-dev`; CI builds the assembly version as
+`<major>.<minor>.<yyddd>.<run><attempt>`, and the package version from that plus a `-rc` or
+`-beta` suffix off the primary branch.
+
 ## Repository conventions
 
 Generated C# files are checked in alongside their source templates and are marked with an

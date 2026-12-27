@@ -1,0 +1,25 @@
+<Project>
+
+  <!--
+    VERSIONING - THIS FILE IS THE SINGLE SOURCE OF TRUTH FOR THE PRODUCT VERSION.
+
+    To change the major or minor version, change VersionMajor / VersionMinor below, and nothing else :
+      - Every project in the repo picks them up from here
+      - The CI build (.github/workflows/ci-build.yml) reads them from this file in its "setup" job,
+        and builds its own versions from them:
+          assembly version : <major>.<minor>.<yyddd>.<run><attempt>
+          package version  : the assembly version, plus -rc or -beta off the primary branch
+
+    Version (below) is the "at rest" version, used for local builds and local `dotnet pack`. The CI
+    build overrides it by passing -p:Version=... / -p:AssemblyVersion=... / -p:PackageVersion=...,
+    as a command line property always wins over one set here.
+
+    Keep VersionMajor and VersionMinor as plain numbers on their own lines - the CI build reads them as text.
+  -->
+  <PropertyGroup>
+    <VersionMajor>3</VersionMajor>
+    <VersionMinor>0</VersionMinor>
+    <Version Condition="'$(Version)' == ''">$(VersionMajor).$(VersionMinor).0.0-dev</Version>
+  </PropertyGroup>
+
+</Project>

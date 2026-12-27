@@ -7,9 +7,6 @@
     <Authors>Martin Smith</Authors>
     <Description>Tests for DNX.Extensions</Description>
     <Copyright>Copyright © 2016-2019 DNX Solutions Ltd</Copyright>
-    <Version>2.1.0</Version>
-    <FileVersion>2.1.0</FileVersion>
-    <AssemblyVersion>2.1.0</AssemblyVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <IsPackable>false</IsPackable>
@@ -46,6 +43,15 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <!--
+      Transitive only (Microsoft.Extensions.Configuration.Json, via the test SDK), pinned off
+      10.0.14 for GHSA-jhxf-6qff-p2jg / GHSA-mr7c-36pq-2g89. net10.0 has it in-box, so it is
+      unaffected. Remove this once the test SDK brings in a patched version of its own.
+    -->
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
