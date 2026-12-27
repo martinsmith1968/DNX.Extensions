@@ -25,10 +25,10 @@ public static class DictionaryExtensions
     /// <returns></returns>
     public static TV GetValue<TK, TV>(this IDictionary<TK, TV> dictionary, TK key, TV defaultValue = default)
     {
-        Guard.IsNotNull(() => dictionary);
+        Guard.IsNotNull(dictionary);
         if (!typeof(TK).IsValueType)
         {
-            Guard.IsNotNull(() => (object)key, memberNameOverride: nameof(key));
+            Guard.IsNotNull((object)key, nameof(key));
         }
 
         return dictionary.TryGetValue(key, out var value)
@@ -47,10 +47,10 @@ public static class DictionaryExtensions
     /// <exception cref="System.ArgumentNullException">dictionary or key</exception>
     public static void SetValue<TK, TV>(this IDictionary<TK, TV> dictionary, TK key, TV value)
     {
-        Guard.IsNotNull(() => dictionary);
+        Guard.IsNotNull(dictionary);
         if (!typeof(TK).IsValueType)
         {
-            Guard.IsNotNull(() => (object)key, memberNameOverride: nameof(key));
+            Guard.IsNotNull((object)key, nameof(key));
         }
 
 
@@ -67,8 +67,8 @@ public static class DictionaryExtensions
     /// <exception cref="System.ArgumentNullException">fromKey or toKey</exception>
     public static void RenameKey<T>(this IDictionary<string, T> dictionary, string fromKey, string toKey)
     {
-        Guard.IsNotNull(() => fromKey);
-        Guard.IsNotNull(() => toKey);
+        Guard.IsNotNull(fromKey);
+        Guard.IsNotNull(toKey);
 
         if (dictionary == null || !dictionary.ContainsKey(fromKey) || dictionary.ContainsKey(toKey))
         {

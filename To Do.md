@@ -78,6 +78,74 @@ files in the repo.
 - [x] Verified: 41 of 42 settings now match ConsoleApplications. The one difference is the two required checks above against its one
 - [ ] Secret scanning's non-provider patterns and validity checks are still off - the API accepts the PATCH but leaves both `disabled`, so they appear to need GitHub Secret Protection rather than the free secret scanning. Same as ConsoleApplications
 
+## Guard vs. the built-in `ThrowIf*` methods
+
+Prompted by the question of how much of `Guard` the framework now covers. Checked against the
+reference assemblies actually installed here: `Microsoft.NETCore.App.Ref/8.0.34` and `/10.0.16`
+expose an **identical** set of 11 `ThrowIf*` methods plus the two `ThrowIfNull` overloads - the
+overlap arrived in **.NET 8**, and .NET 9 and 10 added nothing. There is no "wait for .NET 10"
+angle here, and nothing further coming that would change the calculus.
+
+- [x] Every `Guard` check now has a value overload taking the argument directly, with the name
+  captured by `[CallerArgumentExpression]` instead of by compiling an `Expression<Func<T>>`
+  - The expression overloads are kept and delegate to the value ones, so each check's logic exists
+    in exactly one place
+  - Verified against the compiler before committing to the design: a lambda argument still binds to
+    the `Expression<Func<T>>` overload rather than inferring `Func<T>` as a natural type, so the two
+    families coexist with no ambiguity - including the risky `IsNotNull<T> where T : class` case
+  - `netstandard2.0` is still a target and has no `CallerArgumentExpressionAttribute`, so
+    `src/DNX.Extensions/Compatibility/CallerArgumentExpressionAttribute.cs` polyfills it.
+    Verified it can stay `internal`: the compiler matches the attribute by name as it appears on the
+    parameter in metadata, and an external `netstandard2.0` consumer still got the argument
+    expression baked into its IL. No public API pollution
+  - The value form of `IsEnumOneOf` has no `params` overload - a `params` array must be last, which
+    leaves nowhere for the trailing optional `paramName`. Callers pass a collection expression. The
+    expression form keeps its `params` overload
+- [x] The library's own ~38 guard call sites moved to the value form
+  - This removed the need for the `internal IsNotNull(exp, memberNameOverride)` overloads, which
+    existed only because `GetMemberName` returns null for a cast expression - the two
+    `DictionaryExtensions` sites now read `Guard.IsNotNull((object)key, nameof(key))`
+- [x] `tests/DNX.Extensions.Benchmarks/Validation/GuardBenchmarks.cs` added to measure the two call
+  shapes against each other rather than asserting the difference. The gap is far wider than
+  "relatively expensive" implied - `exp.Compile()` compiles a fresh lambda on *every* call, and
+  nothing caches it:
+
+  | Guard call | Mean | Allocated |
+  | --- | ---: | ---: |
+  | `IsNotNull(() => x)` | 106,209 ns | 4,351 B |
+  | `IsNotNull(x)` | 0.27 ns | 0 B |
+  | `IsNotNullOrEmpty(() => s)` | 104,378 ns | 4,351 B |
+  | `IsNotNullOrEmpty(s)` | 0.03 ns | 0 B |
+  | `IsGreaterThan(() => n, 5)` | 107,545 ns | 4,351 B |
+  | `IsGreaterThan(n, 5)` | 0.17 ns | 0 B |
+  | `IsBetween(() => n, 5, 10)` | 103,683 ns | 4,351 B |
+  | `IsBetween(n, 5, 10)` | 0.60 ns | 0 B |
+
+  That is ~100 microseconds and ~4 KB per guard clause. Worth considering whether the expression
+  overloads should carry an explicit performance warning in their XML docs, not just in the docs page
+- [x] `tests/DNX.Extensions.Benchmarks/Program.cs` now forwards `args` to BenchmarkDotNet, so a
+  single class can be run locally (`-- --filter *GuardBenchmarks*`). CI passes no args, so its
+  run-everything behaviour is unchanged. Note `dotnet run` forwards any option it does not
+  recognise (e.g. `--nologo`) to the app, which BenchmarkDotNet then rejects
+- [ ] **Decision needed: do the overlapping checks stay hand-rolled, or forward to the BCL on
+  `net8.0+`?** Deliberately *not* done here. Forwarding `IsNotNull` / `IsNotNullOrEmpty` /
+  `IsNotNullOrWhitespace` / the four comparisons to the framework would make the same library throw
+  different exception *messages* depending on which TFM the consumer resolved, and would break the
+  existing message assertions. Keeping them hand-rolled buys one consistent wording across
+  `netstandard2.0`, `net8.0` and `net10.0`. `docs/Validation.md` instead points callers at the BCL
+  directly where it covers their case
+- [ ] Consider whether the 104-odd overlapping overloads should be `[Obsolete]` in v3.0, given the
+  BCL covers them for anyone not on `netstandard2.0`. Note the polarity trap if anyone migrates:
+  `Guard` names the *required* state and the BCL names the *failure* condition, so
+  `Guard.IsGreaterThan(x, min)` is `ThrowIfLessThanOrEqual(x, min)`, not `ThrowIfGreaterThan`
+- [ ] `Guid` comparisons are the one place `Guard` and the BCL genuinely disagree - `Guard` orders
+  through `ToBigInteger()` (a little-endian signed read of `Guid.ToByteArray()`, which can even go
+  negative), `IComparable<Guid>` uses `Guid.CompareTo`'s field ordering. Worth deciding whether
+  `Guard`'s ordering is actually the one anyone wants, or just the one that fell out of reusing
+  `Maths`
+- What `Guard` keeps that the BCL has no answer for: `IsBetween` (64 of the 192 generated methods),
+  `IsTrue` / `IsFalse`, `IsNotNullOrEmpty` over `IEnumerable<T>`, and `IsValidEnum` / `IsEnumOneOf`
+
 ## NuGet signing
 
 - [ ] https://timheuer.com/blog/use-nuget-with-github-actions-github-packages/

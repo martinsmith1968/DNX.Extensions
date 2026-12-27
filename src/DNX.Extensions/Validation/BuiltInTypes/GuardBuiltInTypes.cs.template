@@ -5,6 +5,7 @@
 // </auto-generated>
 using System;
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using DNX.Extensions.Conversion;
 using DNX.Extensions.Maths;
 using DNX.Extensions.Maths.BuiltInTypes;
@@ -17,6 +18,34 @@ namespace DNX.Extensions.Validation.BuiltInTypes;
 /// </summary>
 public static partial class Guard
 {
+    /// <summary>
+    /// Ensures the value is greater than the specified minimum
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="min">The minimum.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+    public static void IsGreaterThan(#Type# val, #Type# min, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
+#if GuardBuiltInExtensionsGuid
+        if (val.ToBigInteger() > min.ToBigInteger())
+#else
+        if (val > min)
+#endif
+        {
+            return;
+        }
+
+        throw new ArgumentOutOfRangeException(
+            paramName,
+            val,
+            string.Format("{0} must be greater than {1}",
+                paramName,
+                min
+            )
+        );
+    }
+
     /// <summary>
     /// Ensures the expression evaluates to greater than the specified minimum
     /// </summary>
@@ -36,22 +65,32 @@ public static partial class Guard
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
     public static void IsGreaterThan(Expression<Func<#Type#>> exp, #Type# val, #Type# min)
     {
+        IsGreaterThan(val, min, ExpressionExtensions.GetMemberName(exp));
+    }
+
+    /// <summary>
+    /// Ensures the value is greater than or equal to the specified minimum
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="min">The minimum.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+    public static void IsGreaterThanOrEqualTo(#Type# val, #Type# min, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
 #if GuardBuiltInExtensionsGuid
-        if (val.ToBigInteger() > min.ToBigInteger())
+        if (val.ToBigInteger() >= min.ToBigInteger())
 #else
-        if (val > min)
+        if (val >= min)
 #endif
         {
             return;
         }
 
-        var memberName = ExpressionExtensions.GetMemberName(exp);
-
         throw new ArgumentOutOfRangeException(
-            memberName,
+            paramName,
             val,
-            string.Format("{0} must be greater than {1}",
-                memberName,
+            string.Format("{0} must be greater than or equal to {1}",
+                paramName,
                 min
             )
         );
@@ -76,23 +115,33 @@ public static partial class Guard
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
     public static void IsGreaterThanOrEqualTo(Expression<Func<#Type#>> exp, #Type# val, #Type# min)
     {
+        IsGreaterThanOrEqualTo(val, min, ExpressionExtensions.GetMemberName(exp));
+    }
+
+    /// <summary>
+    /// Ensures the value is less than the specified maximum
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="max">The maximum.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+    public static void IsLessThan(#Type# val, #Type# max, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
 #if GuardBuiltInExtensionsGuid
-        if (val.ToBigInteger() >= min.ToBigInteger())
+        if (val.ToBigInteger() < max.ToBigInteger())
 #else
-        if (val >= min)
+        if (val < max)
 #endif
         {
             return;
         }
 
-        var memberName = ExpressionExtensions.GetMemberName(exp);
-
         throw new ArgumentOutOfRangeException(
-            memberName,
+            paramName,
             val,
-            string.Format("{0} must be greater than or equal to {1}",
-                memberName,
-                min
+            string.Format("{0} must be less than {1}",
+                paramName,
+                max
             )
         );
     }
@@ -116,22 +165,32 @@ public static partial class Guard
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
     public static void IsLessThan(Expression<Func<#Type#>> exp, #Type# val, #Type# max)
     {
+        IsLessThan(val, max, ExpressionExtensions.GetMemberName(exp));
+    }
+
+    /// <summary>
+    /// Ensures the value is less than or equal to the specified maximum
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="max">The maximum.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+    public static void IsLessThanOrEqualTo(#Type# val, #Type# max, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
 #if GuardBuiltInExtensionsGuid
-        if (val.ToBigInteger() < max.ToBigInteger())
+        if (val.ToBigInteger() <= max.ToBigInteger())
 #else
-        if (val < max)
+        if (val <= max)
 #endif
         {
             return;
         }
 
-        var memberName = ExpressionExtensions.GetMemberName(exp);
-
         throw new ArgumentOutOfRangeException(
-            memberName,
+            paramName,
             val,
-            string.Format("{0} must be less than {1}",
-                memberName,
+            string.Format("{0} must be less than or equal to {1}",
+                paramName,
                 max
             )
         );
@@ -156,25 +215,62 @@ public static partial class Guard
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
     public static void IsLessThanOrEqualTo(Expression<Func<#Type#>> exp, #Type# val, #Type# max)
     {
-#if GuardBuiltInExtensionsGuid
-        if (val.ToBigInteger() <= max.ToBigInteger())
-#else
-        if (val <= max)
-#endif
+        IsLessThanOrEqualTo(val, max, ExpressionExtensions.GetMemberName(exp));
+    }
+
+    /// <summary>
+    /// Ensures the value is between the specified values, with inclusive bounds
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="min">minimum allowed value</param>
+    /// <param name="max">maximum allowed value</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    public static void IsBetween(#Type# val, #Type# min, #Type# max, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
+        IsBetween(val, min, max, IsBetweenBoundsType.Inclusive, paramName);
+    }
+
+    /// <summary>
+    /// Ensures the value is between the specified values
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="min">The minimum.</param>
+    /// <param name="max">The maximum.</param>
+    /// <param name="boundsType">Type of the bounds.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    public static void IsBetween(#Type# val, #Type# min, #Type# max, IsBetweenBoundsType boundsType, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
+        IsBetween(val, min, max, false, boundsType, paramName);
+    }
+
+    /// <summary>
+    /// Ensures the value is between the specified values
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="bound1">The bound1.</param>
+    /// <param name="bound2">The bound2.</param>
+    /// <param name="allowEitherOrder">if set to <c>true</c> [allow either order].</param>
+    /// <param name="boundsType">Type of the bounds.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+    public static void IsBetween(#Type# val, #Type# bound1, #Type# bound2, bool allowEitherOrder, IsBetweenBoundsType boundsType, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
+        if (val.IsBetween(bound1, bound2, allowEitherOrder, boundsType))
         {
             return;
         }
 
-        var memberName = ExpressionExtensions.GetMemberName(exp);
-
         throw new ArgumentOutOfRangeException(
-            memberName,
+            paramName,
             val,
-            string.Format("{0} must be less than or equal to {1}",
-                memberName,
-                max
-            )
-        );
+            string.Format("{0} must be {1}",
+                paramName,
+                string.Format(boundsType.GetLimitDescriptionFormat(),
+                    Maths#Name#Extensions.GetLowerBound(bound1, bound2, allowEitherOrder),
+                    Maths#Name#Extensions.GetUpperBound(bound1, bound2, allowEitherOrder)
+                    )
+                )
+            );
     }
 
     /// <summary>
@@ -226,23 +322,6 @@ public static partial class Guard
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
     public static void IsBetween(Expression<Func<#Type#>> exp, #Type# val, #Type# bound1, #Type# bound2, bool allowEitherOrder, IsBetweenBoundsType boundsType)
     {
-        if (val.IsBetween(bound1, bound2, allowEitherOrder, boundsType))
-        {
-            return;
-        }
-
-        var memberName = ExpressionExtensions.GetMemberName(exp);
-
-        throw new ArgumentOutOfRangeException(
-            memberName,
-            val,
-            string.Format("{0} must be {1}",
-                memberName,
-                string.Format(boundsType.GetLimitDescriptionFormat(),
-                    Maths#Name#Extensions.GetLowerBound(bound1, bound2, allowEitherOrder),
-                    Maths#Name#Extensions.GetUpperBound(bound1, bound2, allowEitherOrder)
-                    )
-                )
-            );
+        IsBetween(val, bound1, bound2, allowEitherOrder, boundsType, ExpressionExtensions.GetMemberName(exp));
     }
 }

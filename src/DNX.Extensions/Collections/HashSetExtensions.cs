@@ -28,7 +28,7 @@ public static class HashSetExtensions
     /// <returns>The number of items that were not already present and were added.</returns>
     public static int AddRange<T>(this HashSet<T> set, IEnumerable<T> items)
     {
-        Guard.IsNotNull(() => set);
+        Guard.IsNotNull(set);
 
         if (items == null)
         {
@@ -63,7 +63,7 @@ public static class HashSetExtensions
     /// </remarks>
     public static HashSet<T> ToHashSet<T>(this IEnumerable<T> source, IEqualityComparer<T> comparer = null)
     {
-        Guard.IsNotNull(() => source);
+        Guard.IsNotNull(source);
 
         return new HashSet<T>(source, comparer);
     }

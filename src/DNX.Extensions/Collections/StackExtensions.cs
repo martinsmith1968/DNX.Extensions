@@ -28,7 +28,7 @@ public static class StackExtensions
     /// <param name="items">The items.</param>
     public static void PushRange<T>(this Stack<T> stack, IEnumerable<T> items)
     {
-        Guard.IsNotNull(() => stack);
+        Guard.IsNotNull(stack);
 
         if (items == null)
         {

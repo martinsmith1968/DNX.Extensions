@@ -16,7 +16,7 @@ public static class TypeExtensions
     /// <remarks>Also available as an extension method</remarks>
     public static bool IsNullable(this Type type)
     {
-        Guard.IsNotNull(() => type);
+        Guard.IsNotNull(type);
 
         if (!type.IsValueType)
         {

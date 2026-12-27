@@ -42,7 +42,7 @@ public static class ThreadHelper
     /// <returns>The Thread instance.</returns>
     public static Thread Start<T>(ParameterizedThreadStart<T> start, T value)
     {
-        Guard.IsNotNull(() => start);
+        Guard.IsNotNull(start);
 
         var t = new Thread(
             delegate ()
@@ -63,7 +63,7 @@ public static class ThreadHelper
     /// <returns>The Thread instance.</returns>
     public static Thread Start(ThreadStart start)
     {
-        Guard.IsNotNull(() => start);
+        Guard.IsNotNull(start);
 
         var t = new Thread(start);
 
@@ -83,7 +83,7 @@ public static class ThreadHelper
     /// </returns>
     public static bool StartOnThreadPool<T>(ParameterizedThreadStart<T> start, T value)
     {
-        Guard.IsNotNull(() => start);
+        Guard.IsNotNull(start);
 
         // We use this method instead of BeginInvoke so we get fire and forget semantics.
         return ThreadPool.QueueUserWorkItem(
@@ -103,7 +103,7 @@ public static class ThreadHelper
     /// </returns>
     public static bool StartOnThreadPool(ThreadStart start)
     {
-        Guard.IsNotNull(() => start);
+        Guard.IsNotNull(start);
 
         // We use this method instead of BeginInvoke so we get fire and forget semantics.
         return ThreadPool.QueueUserWorkItem(

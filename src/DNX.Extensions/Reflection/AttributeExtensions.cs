@@ -20,7 +20,7 @@ public static class AttributeExtensions
     /// <returns>IList&lt;T&gt;.</returns>
     public static IList<T> GetTypeAttributes<T>(this Type type, bool inherit)
     {
-        Guard.IsNotNull(() => type);
+        Guard.IsNotNull(type);
 
         var attributes = type.GetCustomAttributes(typeof(T), inherit)
             .Cast<T>()
@@ -47,7 +47,7 @@ public static class AttributeExtensions
     /// <returns>IList&lt;T&gt;.</returns>
     public static IList<T> GetTypeAttributesFromInstance<T>(this object instance, bool inherit)
     {
-        Guard.IsNotNull(() => instance);
+        Guard.IsNotNull(instance);
 
         var attributes = instance.GetType()
             .GetTypeAttributes<T>(inherit);
@@ -64,7 +64,7 @@ public static class AttributeExtensions
     /// <returns>System.Collections.Generic.IList&lt;T&gt;.</returns>
     public static IList<T> GetMemberAttributes<T>(this MemberInfo memberInfo, bool inherit)
     {
-        Guard.IsNotNull(() => memberInfo);
+        Guard.IsNotNull(memberInfo);
 
         var attributes = memberInfo.GetCustomAttributes(typeof(T), inherit);
 

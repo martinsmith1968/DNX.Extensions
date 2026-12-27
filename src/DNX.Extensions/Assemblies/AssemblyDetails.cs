@@ -36,7 +36,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// <param name="assembly">The assembly.</param>
     public AssemblyDetails(Assembly assembly)
     {
-        Guard.IsNotNull(() => assembly);
+        Guard.IsNotNull(assembly);
 
         Assembly = assembly;
     }
@@ -240,7 +240,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// <returns>IAssemblyDetails.</returns>
     public static IAssemblyDetails ForAssemblyContaining(Type type)
     {
-        Guard.IsNotNull(() => type);
+        Guard.IsNotNull(type);
 
         return ForAssembly(type.Assembly);
     }

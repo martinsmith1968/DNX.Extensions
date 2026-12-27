@@ -9,6 +9,8 @@ namespace DNX.Extensions.Tests.Validation;
 
 public class GeneratedGuardTests
 {
+    private const string ProbeParamName = "probe";
+
     private static readonly Type[] GuardedTypes =
     {
         typeof(byte),
@@ -61,6 +63,42 @@ public class GeneratedGuardTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(GuardedTypeData))]
+    public void Every_generated_value_overload_accepts_valid_values(Type valueType)
+    {
+        var methods = GetValueGuardMethods(valueType).ToList();
+
+        // 4 comparisons + 3 IsBetween arities
+        Assert.Equal(7, methods.Count);
+
+        foreach (var method in methods)
+        {
+            InvokeValueGuard(method, valueType, valid: true);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(GuardedTypeData))]
+    public void Every_generated_value_overload_rejects_invalid_values(Type valueType)
+    {
+        foreach (var method in GetValueGuardMethods(valueType))
+        {
+            try
+            {
+                InvokeValueGuard(method, valueType, valid: false);
+            }
+            catch (ArgumentOutOfRangeException exception)
+            {
+                // The explicitly supplied name must win over the captured call-site expression.
+                Assert.Equal(ProbeParamName, exception.ParamName);
+                continue;
+            }
+
+            Assert.Fail($"Expected {method} to throw for {valueType}.");
+        }
+    }
+
     private static IEnumerable<MethodInfo> GetGuardMethods(Type valueType)
     {
         return typeof(Guard)
@@ -74,6 +112,81 @@ public class GeneratedGuardTests
                     "IsBetween" &&
                 method.GetParameters()[0].ParameterType == typeof(Expression<>).MakeGenericType(
                     typeof(Func<>).MakeGenericType(valueType)));
+    }
+
+    private static IEnumerable<MethodInfo> GetValueGuardMethods(Type valueType)
+    {
+        return typeof(Guard)
+            .GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .Where(method =>
+                method.DeclaringType == typeof(Guard) &&
+                method.Name is "IsGreaterThan" or
+                    "IsGreaterThanOrEqualTo" or
+                    "IsLessThan" or
+                    "IsLessThanOrEqualTo" or
+                    "IsBetween" &&
+                method.GetParameters()[0].ParameterType == valueType);
+    }
+
+    private static void InvokeValueGuard(MethodInfo method, Type valueType, bool valid)
+    {
+        var parameters = method.GetParameters();
+        var arguments = new object[parameters.Length];
+
+        var value = CreateValue(valueType, 7);
+        var lower = CreateValue(valueType, 5);
+        var upper = CreateValue(valueType, 10);
+        var beyond = CreateValue(valueType, 12);
+
+        arguments[0] = value;
+
+        // paramName is last on every value overload, and defaulted from the call site - which
+        // reflection has none of, so supply it explicitly.
+        arguments[parameters.Length - 1] = ProbeParamName;
+
+        switch (method.Name)
+        {
+            case "IsGreaterThan":
+                arguments[1] = valid ? lower : upper;
+                break;
+
+            case "IsGreaterThanOrEqualTo":
+                arguments[1] = valid ? value : upper;
+                break;
+
+            case "IsLessThan":
+                arguments[1] = valid ? upper : lower;
+                break;
+
+            case "IsLessThanOrEqualTo":
+                arguments[1] = valid ? value : lower;
+                break;
+
+            case "IsBetween":
+                // Move the bounds themselves to exclude the fixed value (7) for the invalid case.
+                arguments[1] = valid ? lower : upper;
+                arguments[2] = valid ? upper : beyond;
+
+                if (parameters.Length == 5)
+                {
+                    arguments[3] = IsBetweenBoundsType.Inclusive;
+                }
+                else if (parameters.Length == 6)
+                {
+                    arguments[3] = true;
+                    arguments[4] = IsBetweenBoundsType.Inclusive;
+                }
+                break;
+        }
+
+        try
+        {
+            method.Invoke(null, arguments);
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException != null)
+        {
+            throw exception.InnerException;
+        }
     }
 
     private static void InvokeGuard(MethodInfo method, Type valueType, bool valid)
