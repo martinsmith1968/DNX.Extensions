@@ -3,7 +3,9 @@ run-name: CIBuild_${{ github.event_name }}_${{ github.ref_name }}_${{ github.run
 
 env:
   PRODUCT_NAME: DNX.Extensions
-  PRODUCT_VERSION: 2.0
+  # NOTE: PRODUCT_MAJOR_VERSION / PRODUCT_MINOR_VERSION are read from Directory.Build.props
+  # (VersionMajor / VersionMinor) in the setup job - that file is the single source of truth
+  # for the product version
   PRIMARY_BRANCH_NAME: main
   DOTNET_VERSION: |
     8.0.x
@@ -24,6 +26,7 @@ on:
     branches:
       - main
       - rc/**
+      - beta/**
       - feature/**
       - task/**
       - spike/**
@@ -34,6 +37,10 @@ on:
 
   workflow_dispatch:
 
+# Least privilege: every job gets a read-only token unless it asks for more below
+permissions:
+  contents: read
+
 jobs:
   ##########################################################
   ## Pipeline Configuration and Setup
@@ -43,6 +50,25 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false   # nothing here pushes with git
+
+    - name: Read Product Version from Directory.Build.props
+      run: |
+        major=$(sed -n 's:.*<VersionMajor>\([0-9][0-9]*\)</VersionMajor>.*:\1:p' Directory.Build.props | tr -d '\r')
+        minor=$(sed -n 's:.*<VersionMinor>\([0-9][0-9]*\)</VersionMinor>.*:\1:p' Directory.Build.props | tr -d '\r')
+
+        if [ -z "${major}" ] || [ -z "${minor}" ]
+        then
+          echo "::error file=Directory.Build.props::Could not read VersionMajor / VersionMinor"
+          exit 1
+        fi
+
+        echo "PRODUCT_MAJOR_VERSION=${major}" >> $GITHUB_ENV
+        echo "PRODUCT_MINOR_VERSION=${minor}" >> $GITHUB_ENV
+
     - name: Get Current Build Date
       run: echo "build_date=$(date +'%y%j')" >> $GITHUB_ENV
 
@@ -102,35 +128,43 @@ jobs:
 
         echo "should_tag=${should_tag}" >> $GITHUB_ENV
 
-    - name: Determine GitHub Releasing
+    - name: Determine NuGet publishing
       run: |
-        should_release=false
-        release_is_draft=false
-        release_is_prerelease=false
+        # Publishing the package is what this repo does instead of cutting a product release - there
+        # is no GitHub Release here, so should_publish is the gate the rest of the pipeline hangs
+        # off. Three branch conventions publish, and nothing else does:
+        #   main      the release package
+        #   rc/**     a -rc prerelease
+        #   beta/**   a -beta prerelease
+        #
+        # An ordinary PR used to publish too, which left a -beta package on NuGet for every pull
+        # request. A feature / task / spike branch and a PR still pack, and still upload the .nupkg
+        # as a build artifact, so a package can be inspected without publishing it.
+        should_publish=false
 
         if $is_primary_branch
         then
-            should_release=true
+            should_publish=true
         elif $is_release_candidate_branch
         then
-            should_release=true
-            release_is_draft=true
-
-            if $is_pull_request_build; then
-              release_is_draft=false
-              release_is_prerelease=true
-            fi
+            should_publish=true
+        elif $is_publish_candidate_branch
+        then
+            should_publish=true
+        fi
+        # Dependabot runs can't reach the NuGet OIDC secret, so the push would only ever fail
+        if [ "${{ github.actor }}" == "dependabot[bot]" ]
+        then
+            should_publish=false
         fi
 
-        echo "should_release=${should_release}" >> $GITHUB_ENV
-        echo "release_is_draft=${release_is_draft}" >> $GITHUB_ENV
-        echo "release_is_prerelease=${release_is_prerelease}" >> $GITHUB_ENV
+        echo "should_publish=${should_publish}" >> $GITHUB_ENV
 
     - name: Determine Benchmarking
       run: |
         should_benchmark=false
 
-        if $should_release
+        if $should_publish
         then
             should_benchmark=true
         elif $is_pull_request_build
@@ -143,44 +177,30 @@ jobs:
 
         echo "should_benchmark=${should_benchmark}" >> $GITHUB_ENV
 
-    - name: Determine package publishing
+    - name: Set Package Suffix
       run: |
-        should_publish=false
+        # -beta is the default, so a branch that only packs for its build artifact is labelled as
+        # the prerelease it is, rather than looking like the release package.
+        package_suffix='-beta'
 
         if $is_primary_branch
         then
-            should_publish=true
-        elif $is_pull_request_build
+            package_suffix=''
+        elif $is_release_candidate_branch
         then
-            should_publish=true
+            package_suffix='-rc'
         elif $is_publish_candidate_branch
         then
-            should_publish=true
-        fi
-
-        echo "should_publish=${should_publish}" >> $GITHUB_ENV
-
-    - name: Set Package Suffix
-      run: |
-        package_suffix=''
-
-        if !($is_primary_branch)
-        then
             package_suffix='-beta'
-
-            if $should_release
-            then
-              package_suffix='-rc'
-            fi
         fi
 
         echo "package_suffix=${package_suffix}" >> $GITHUB_ENV
 
     - name: Set Product Version
-      run: echo "product_version=${{ env.PRODUCT_VERSION }}" >> $GITHUB_ENV
+      run: echo "product_version=${{ env.PRODUCT_MAJOR_VERSION }}.${{ env.PRODUCT_MINOR_VERSION }}" >> $GITHUB_ENV
 
     - name: Set Assembly Version
-      run: echo "assembly_version=${{ env.PRODUCT_VERSION }}.${{ env.build_date }}.${{ github.run_number }}${{ github.run_attempt }}" >> $GITHUB_ENV
+      run: echo "assembly_version=${{ env.product_version }}.${{ env.build_date }}.${{ github.run_number }}${{ github.run_attempt }}" >> $GITHUB_ENV
 
     - name: Set Package Version
       run: echo "package_version=${{ env.assembly_version }}${{ env.package_suffix }}" >> $GITHUB_ENV
@@ -194,16 +214,18 @@ jobs:
       package_version: ${{ env.package_version }}
       should_tag: ${{ env.should_tag }}
       should_publish: ${{ env.should_publish }}
-      should_release: ${{ env.should_release }}
       should_benchmark: ${{ env.should_benchmark }}
-      release_is_draft: ${{ env.release_is_draft }}
-      release_is_prerelease: ${{ env.release_is_prerelease }}
 
 
   ##########################################################
   ## Build DotNet projects
   build:
     name: Build .NET (${{ matrix.os }})
+
+    permissions:
+      contents: read
+      checks: write         # dotnet-test-reporter publishes the test results check
+      pull-requests: write  # test results and coverage comments on a PR
 
     needs: setup
 
@@ -217,6 +239,8 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false   # nothing here pushes with git
 
     - name: Install .NET SDK
       uses: actions/setup-dotnet@v6
@@ -239,7 +263,10 @@ jobs:
       run: ./BuildAll.ps1
 
     - name: Restore NuGet packages
-      run: dotnet restore
+      # NuGet audit runs at restore and only warns; CI turns its vulnerability findings into
+      # errors so a newly disclosed advisory stops the build instead of scrolling past in the log.
+      # Local builds keep them as warnings.
+      run: dotnet restore -warnaserror:NU1902,NU1903,NU1904
 
     - name: Verify generated files (Linux)
       if: matrix.os == 'ubuntu-latest'
@@ -353,6 +380,8 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false   # nothing here pushes with git
 
     - name: Install .NET SDK
       uses: actions/setup-dotnet@v6
@@ -374,6 +403,7 @@ jobs:
     if: needs.setup.outputs.should_publish == 'true'
 
     permissions:
+      contents: read
       id-token: write  # enable GitHub OIDC token issuance for this job
 
     needs:
@@ -403,7 +433,11 @@ jobs:
   ## Tag in git
   tag:
     name: Tag in GitHub
-    if: needs.setup.outputs.should_tag == 'true'
+
+    permissions:
+      contents: write     # create the version tag
+
+    if: always() && needs.setup.outputs.should_tag == 'true' && needs.build.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
 
     needs:
       - setup
@@ -422,41 +456,3 @@ jobs:
         git_tag_prefix: "v"
         version: ${{ needs.setup.outputs.assembly_version }}
 
-
-  ##########################################################
-  ## Generate a GitHub Release
-  release:
-    name: Create GitHub Release
-    if: needs.setup.outputs.should_release == 'true'
-
-    needs:
-      - setup
-      - build
-      - publish
-
-    runs-on: ubuntu-latest
-
-    steps:
-    - name: Checkout
-      uses: actions/checkout@v7
-
-    - uses: actions/download-artifact@v8
-      with:
-        name: nuget_output
-        path: nuget
-
-    - name: Build Changelog
-      uses: mikepenz/release-changelog-builder-action@v6
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-    - name: Create Release
-      uses: ncipollo/release-action@v1
-      with:
-        tag: v${{ needs.setup.outputs.assembly_version }}
-        name: Release ${{ needs.setup.outputs.assembly_version }}
-        body: ${{ steps.build_changelog.outputs.changelog }}
-        draft: ${{ needs.setup.outputs.release_is_draft }}
-        prerelease: ${{ needs.setup.outputs.release_is_prerelease }}
-        removeArtifacts: true
-        artifacts: '**/*.nupkg'

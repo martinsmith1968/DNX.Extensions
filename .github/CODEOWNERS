@@ -1,0 +1,8 @@
+# Every path is owned by the repository admin, so GitHub auto-requests their review on a PR
+# raised by anyone else.
+#
+# This is advisory, not enforced: the NoDirectPushAllowed ruleset's "require code owner review"
+# is off, as is its approval count. With one collaborator, who is also the sole code owner,
+# an approval requirement is unsatisfiable - GitHub forbids approving your own PR - and it
+# restricted nobody else, since an outside contributor has no write access to merge with.
+*   @martinsmith1968

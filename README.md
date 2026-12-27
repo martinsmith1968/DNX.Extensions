@@ -62,6 +62,29 @@ or via the .NET CLI:
 | `Threading` ([docs](docs/Threading.md)) | Thread-start helpers, producer/consumer queue, named mutexes, `Task` helpers (timeout, fire-and-forget, aggregated `WhenAll` failures) |
 | `Validation` ([docs](docs/Validation.md)) | `Guard` - expression-based parameter guard clauses, capturing the parameter name automatically |
 
+## Versioning
+
+The major and minor numbers are set in one place - `VersionMajor` and `VersionMinor` in
+[Directory.Build.props](Directory.Build.props) - which is also where the CI build
+([ci-build.yml](.github/workflows/ci-build.yml)) reads them from. Local builds are
+`<major>.<minor>.0.0-dev`; CI builds the assembly version as
+`<major>.<minor>.<yyddd>.<run><attempt>`, and the package version from that plus a suffix off
+the primary branch.
+
+Three branch conventions publish to NuGet, and nothing else does:
+
+| Branch | Package |
+| ------ | ------- |
+| `main` | the release package |
+| `rc/**` | `-rc` prerelease |
+| `beta/**` | `-beta` prerelease |
+
+Every other branch, and every ordinary pull request, still packs and uploads the `.nupkg` as a
+build artifact (suffixed `-beta`), but does not publish it.
+
+The published package is the release - there is no GitHub Release here. A build of `main` does
+tag the commit `v<assembly version>`.
+
 ## Repository conventions
 
 Generated C# files are checked in alongside their source templates and are marked with an

@@ -1,0 +1,72 @@
+name: Dependency Report
+run-name: DependencyReport_${{ github.event_name }}_${{ github.run_number }}.${{ github.run_attempt }}
+
+# NuGet audit runs at restore in ci-build.yml and now fails the build on a vulnerability. This is the
+# other half: what audit says nothing about - packages that are merely out of date, and packages whose
+# authors have abandoned them. It reports and never opens a PR, because a NuGet major bump needs
+# analysis and code changes of its own, so an auto-generated PR would only ever be abandoned.
+
+env:
+  PRODUCT_NAME: DNX.Extensions
+  DOTNET_VERSION: |
+    8.0.x
+    10.0.x
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'   # 07:00 UTC every Monday
+
+  workflow_dispatch:
+
+# Least privilege: this only reads the repo and writes to its own run summary
+permissions:
+  contents: read
+
+jobs:
+  ##########################################################
+  ## Report on the solution's NuGet packages
+  report:
+    name: Report Dependencies
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false   # nothing here pushes with git
+
+    - name: Install .NET SDK
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Restore NuGet packages
+      run: dotnet restore ${{ env.PRODUCT_NAME }}.sln
+
+    # Each report goes to the run summary. The per-project "has no ..." lines and the nuget sources
+    # preamble are dropped, so a clean section reads "Nothing to report" rather than listing every
+    # project in the solution.
+    - name: Report
+      run: |
+        report() {
+          local heading="${1}"
+          local body
+
+          shift
+          body=$(dotnet list "${{ env.PRODUCT_NAME }}.sln" package "$@" --no-restore \
+            | grep -vE 'has no .*packages|has no updates|following sources were used|^ +(https?|[A-Za-z]:)|^$')
+
+          echo "## ${heading}" >> $GITHUB_STEP_SUMMARY
+
+          if [ -z "${body}" ]
+          then
+            echo 'Nothing to report' >> $GITHUB_STEP_SUMMARY
+          else
+            printf '```\n%s\n```\n' "${body}" >> $GITHUB_STEP_SUMMARY
+          fi
+        }
+
+        report 'Deprecated' --deprecated
+        report 'Vulnerable (including transitive)' --vulnerable --include-transitive
+        report 'Outdated' --outdated
