@@ -68,8 +68,19 @@ The major and minor numbers are set in one place - `VersionMajor` and `VersionMi
 [Directory.Build.props](Directory.Build.props) - which is also where the CI build
 ([ci-build.yml](.github/workflows/ci-build.yml)) reads them from. Local builds are
 `<major>.<minor>.0.0-dev`; CI builds the assembly version as
-`<major>.<minor>.<yyddd>.<run><attempt>`, and the package version from that plus a `-rc` or
-`-beta` suffix off the primary branch.
+`<major>.<minor>.<yyddd>.<run><attempt>`, and the package version from that plus a suffix off
+the primary branch.
+
+Three branch conventions publish to NuGet, and nothing else does:
+
+| Branch | Package | GitHub Release |
+| ------ | ------- | -------------- |
+| `main` | the release package | full release |
+| `rc/**` | `-rc` prerelease | draft |
+| `beta/**` | `-beta` prerelease | prerelease |
+
+Every other branch, and every ordinary pull request, still packs and uploads the `.nupkg` as a
+build artifact (suffixed `-beta`), but does not publish it.
 
 ## Repository conventions
 

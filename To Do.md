@@ -30,6 +30,19 @@ where this shape was worked out first.
 - [x] The release job checks out with `fetch-depth: 0`, so the changelog builder can see the tag history
 - [x] Publish and release are skipped for Dependabot runs - they only get a read-only token and can't reach the NuGet OIDC secret, so both would only ever fail
 - [x] Dependabot groups all action updates into one weekly PR
+- [x] Three branch conventions publish to NuGet, and nothing else does: `main` (the release package, full GitHub Release), `rc/**` (`-rc`, draft release) and `beta/**` (`-beta`, prerelease)
+  - An ordinary PR used to publish too, so every pull request left a `-beta` package on NuGet. PR #25's own build published `DNX.Extensions.3.0.26361.2551-beta` before this was fixed (left on NuGet deliberately)
+  - `beta/**` is now in the workflow's `push` triggers. It was a documented convention (`BRANCH_PREFIX_PUBLISH_CANDIDATE`) that had never been added to the triggers, so a `beta/**` push ran no build at all and the branch of the logic testing for it could never fire
+  - The package suffix is now chosen from the branch rather than from `should_publish`, so `beta/**` gets `-beta` rather than inheriting `rc/**`'s `-rc`
+  - `should_release` is gone. This repo publishes a package rather than cutting a product release, so `should_publish` is now the single gate the rest of the pipeline hangs off - benchmarking, the package suffix, the publish job and the GitHub Release all key off it, and the GitHub Release accompanies a publish rather than being a thing of its own
+  - Dropped `BRANCH_PREFIX_PUBLISH_CANDIDATE` (`beta/`) and `is_publish_candidate_branch` with it: `beta/**` was never in the workflow's `push` triggers, so that branch of the logic could never fire
+  - Feature / task / spike branches and PRs still pack, and still upload the `.nupkg` as a build artifact, so a package can be inspected without publishing it
+- [ ] Branch detection uses `github.ref`, which on a `pull_request` event is `refs/pull/<n>/merge` rather than a `refs/heads/...` ref - so `is_release_candidate_branch` and `is_publish_candidate_branch` are always false on a PR build
+  - Confirmed by PR #25's run, where `Create GitHub Release` was skipped
+  - Consequence: a PR from `rc/**` or `beta/**` into `main` does not publish. That is arguably what we want, but it was not a decision - it fell out of the ref check
+  - It also made the old nested `if $is_pull_request_build` inside the `rc/**` branch unreachable (it set `release_is_prerelease` for an rc PR); that dead block has been removed
+  - Fix, if PR builds should know their head branch: test `github.head_ref` on `pull_request` events and `github.ref` otherwise
+- [ ] Unlist `DNX.Extensions.3.0.26361.2551-beta` on NuGet (and any earlier `-beta` published from a PR) - NuGet has no true delete, only unlisting
 - [x] `dependency-report.yml`: weekly (Mondays, 07:00 UTC) `dotnet list package --deprecated` / `--vulnerable` / `--outdated` to the run summary
   - Covers what audit cannot: merely-outdated packages, and packages abandoned upstream
 - [x] `.github/SECURITY.md` points at private vulnerability reporting and says what is worth reporting for a library of extension methods
@@ -52,12 +65,13 @@ files in the repo.
 - [x] Squash merge only; merge commits and rebase merging off; auto-merge and "Update branch" on; branches deleted on merge
 - [x] Topics set (`dotnet`, `csharp`, `extension-methods`, `library`, `nuget-package`, `dotnet-10`); the empty wiki switched off, as docs live in `README.md` and `docs/`
 - [x] `ProtectReleaseTags` ruleset created: `v*` tags can't be updated, deleted or force-pushed (Admin bypass `always`, to tidy up old tags)
-- [ ] `ProtectReleaseCandidateBranches` ruleset: `rc/**` can't be force-pushed or deleted (deletion + non-fast-forward only, so it doesn't demand PRs there). Payload prepared but the call was blocked locally - see below
-- [ ] `NoDirectPushAllowed` ruleset still needs updating to match ConsoleApplications - the call was blocked locally. It still has:
-  - Admin bypass `always` rather than `pull_request`, so direct pushes to `main` are still allowed
-  - `required_approving_review_count: 1` with `require_code_owner_review`, `require_last_push_approval` and `require_extra_approval_for_unattributed_changes` all on. With one collaborator, who is also the sole code owner, that is unsatisfiable (GitHub forbids self-approval) and only works because of the `always` bypass. `.github/CODEOWNERS` already describes them as off
-  - `required_status_checks` on with an empty list, so no check gates a merge. Should require `Build .NET (ubuntu-latest)` and `Build .NET (windows-latest)` (integration_id 15368)
-  - No `required_linear_history` rule
+- [x] `ProtectReleaseCandidateBranches` ruleset created: `rc/**` can't be force-pushed or deleted (deletion + non-fast-forward only, so it doesn't demand PRs there)
+- [x] `NoDirectPushAllowed` ruleset updated to match ConsoleApplications:
+  - Admin bypass moved from `always` to `pull_request`, which is what actually blocks direct pushes to `main`
+  - The unsatisfiable approval rules are off - count `0`, no code owner review, no last-push approval, no extra approval for unattributed changes. With one collaborator, who is also the sole code owner, GitHub forbids self-approval, so they only ever worked through the bypass
+  - `required_linear_history` added
+  - `required_status_checks` was on with an empty list, so nothing gated a merge; it now requires `Build .NET (ubuntu-latest)` and `Build .NET (windows-latest)`. ConsoleApplications requires only its single Windows check
+- [x] Verified: 41 of 42 settings now match ConsoleApplications. The one difference is the two required checks above against its one
 - [ ] Secret scanning's non-provider patterns and validity checks are still off - the API accepts the PATCH but leaves both `disabled`, so they appear to need GitHub Secret Protection rather than the free secret scanning. Same as ConsoleApplications
 
 ## NuGet signing

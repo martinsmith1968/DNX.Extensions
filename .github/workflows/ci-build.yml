@@ -26,6 +26,7 @@ on:
     branches:
       - main
       - rc/**
+      - beta/**
       - feature/**
       - task/**
       - spike/**
@@ -127,32 +128,44 @@ jobs:
 
         echo "should_tag=${should_tag}" >> $GITHUB_ENV
 
-    - name: Determine GitHub Releasing
+    - name: Determine NuGet publishing
       run: |
-        should_release=false
+        # This repo publishes a package rather than cutting a product release, so should_publish is
+        # the gate the rest of the pipeline hangs off, and the GitHub Release accompanies a publish
+        # rather than being a thing of its own.
+        #
+        # Three branch conventions publish, and nothing else does:
+        #   main      the release package, with a full GitHub Release
+        #   rc/**     a -rc prerelease, with a draft GitHub Release
+        #   beta/**   a -beta prerelease, with a prerelease GitHub Release
+        #
+        # An ordinary PR used to publish too, which left a -beta package on NuGet for every pull
+        # request. A feature / task / spike branch and a PR still pack, and still upload the .nupkg
+        # as a build artifact, so a package can be inspected without publishing it.
+        should_publish=false
         release_is_draft=false
         release_is_prerelease=false
 
         if $is_primary_branch
         then
-            should_release=true
+            should_publish=true
         elif $is_release_candidate_branch
         then
-            should_release=true
+            should_publish=true
             release_is_draft=true
-
-            if $is_pull_request_build; then
-              release_is_draft=false
-              release_is_prerelease=true
-            fi
+        elif $is_publish_candidate_branch
+        then
+            should_publish=true
+            release_is_prerelease=true
         fi
-        # Dependabot runs only ever get a read-only token, so a release can't be created from them
+        # Dependabot runs only ever get a read-only token and can't reach the NuGet OIDC secret, so
+        # neither the push nor the GitHub Release could succeed from them
         if [ "${{ github.actor }}" == "dependabot[bot]" ]
         then
-            should_release=false
+            should_publish=false
         fi
 
-        echo "should_release=${should_release}" >> $GITHUB_ENV
+        echo "should_publish=${should_publish}" >> $GITHUB_ENV
         echo "release_is_draft=${release_is_draft}" >> $GITHUB_ENV
         echo "release_is_prerelease=${release_is_prerelease}" >> $GITHUB_ENV
 
@@ -160,7 +173,7 @@ jobs:
       run: |
         should_benchmark=false
 
-        if $should_release
+        if $should_publish
         then
             should_benchmark=true
         elif $is_pull_request_build
@@ -173,40 +186,21 @@ jobs:
 
         echo "should_benchmark=${should_benchmark}" >> $GITHUB_ENV
 
-    - name: Determine package publishing
+    - name: Set Package Suffix
       run: |
-        should_publish=false
+        # -beta is the default, so a branch that only packs for its build artifact is labelled as
+        # the prerelease it is, rather than looking like the release package.
+        package_suffix='-beta'
 
         if $is_primary_branch
         then
-            should_publish=true
-        elif $is_pull_request_build
+            package_suffix=''
+        elif $is_release_candidate_branch
         then
-            should_publish=true
+            package_suffix='-rc'
         elif $is_publish_candidate_branch
         then
-            should_publish=true
-        fi
-        # Dependabot runs can't reach the NuGet OIDC secret, so the push would only ever fail
-        if [ "${{ github.actor }}" == "dependabot[bot]" ]
-        then
-            should_publish=false
-        fi
-
-        echo "should_publish=${should_publish}" >> $GITHUB_ENV
-
-    - name: Set Package Suffix
-      run: |
-        package_suffix=''
-
-        if !($is_primary_branch)
-        then
             package_suffix='-beta'
-
-            if $should_release
-            then
-              package_suffix='-rc'
-            fi
         fi
 
         echo "package_suffix=${package_suffix}" >> $GITHUB_ENV
@@ -229,7 +223,6 @@ jobs:
       package_version: ${{ env.package_version }}
       should_tag: ${{ env.should_tag }}
       should_publish: ${{ env.should_publish }}
-      should_release: ${{ env.should_release }}
       should_benchmark: ${{ env.should_benchmark }}
       release_is_draft: ${{ env.release_is_draft }}
       release_is_prerelease: ${{ env.release_is_prerelease }}
@@ -484,7 +477,7 @@ jobs:
       contents: write       # create the release and upload its assets
       pull-requests: read   # changelog builder reads PRs
 
-    if: always() && needs.setup.outputs.should_release == 'true' && needs.build.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+    if: always() && needs.setup.outputs.should_publish == 'true' && needs.build.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
 
     needs:
       - setup
