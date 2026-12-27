@@ -341,7 +341,9 @@ jobs:
       uses: marocchino/sticky-pull-request-comment@v4
       if: matrix.os == 'ubuntu-latest' && github.event_name == 'pull_request'
       with:
+        header: coverage
         recreate: true
+        skip_unchanged: true
         path: code-coverage-results.md
 
     - name: Pack
