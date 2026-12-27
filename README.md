@@ -73,14 +73,17 @@ the primary branch.
 
 Three branch conventions publish to NuGet, and nothing else does:
 
-| Branch | Package | GitHub Release |
-| ------ | ------- | -------------- |
-| `main` | the release package | full release |
-| `rc/**` | `-rc` prerelease | draft |
-| `beta/**` | `-beta` prerelease | prerelease |
+| Branch | Package |
+| ------ | ------- |
+| `main` | the release package |
+| `rc/**` | `-rc` prerelease |
+| `beta/**` | `-beta` prerelease |
 
 Every other branch, and every ordinary pull request, still packs and uploads the `.nupkg` as a
 build artifact (suffixed `-beta`), but does not publish it.
+
+The published package is the release - there is no GitHub Release here. A build of `main` does
+tag the commit `v<assembly version>`.
 
 ## Repository conventions
 

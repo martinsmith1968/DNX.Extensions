@@ -30,15 +30,19 @@ where this shape was worked out first.
 - [x] The release job checks out with `fetch-depth: 0`, so the changelog builder can see the tag history
 - [x] Publish and release are skipped for Dependabot runs - they only get a read-only token and can't reach the NuGet OIDC secret, so both would only ever fail
 - [x] Dependabot groups all action updates into one weekly PR
-- [x] Three branch conventions publish to NuGet, and nothing else does: `main` (the release package, full GitHub Release), `rc/**` (`-rc`, draft release) and `beta/**` (`-beta`, prerelease)
+- [x] Three branch conventions publish to NuGet, and nothing else does: `main` (the release package), `rc/**` (`-rc` prerelease) and `beta/**` (`-beta` prerelease)
   - An ordinary PR used to publish too, so every pull request left a `-beta` package on NuGet. PR #25's own build published `DNX.Extensions.3.0.26361.2551-beta` before this was fixed (left on NuGet deliberately)
   - `beta/**` is now in the workflow's `push` triggers. It was a documented convention (`BRANCH_PREFIX_PUBLISH_CANDIDATE`) that had never been added to the triggers, so a `beta/**` push ran no build at all and the branch of the logic testing for it could never fire
   - The package suffix is now chosen from the branch rather than from `should_publish`, so `beta/**` gets `-beta` rather than inheriting `rc/**`'s `-rc`
-  - `should_release` is gone. This repo publishes a package rather than cutting a product release, so `should_publish` is now the single gate the rest of the pipeline hangs off - benchmarking, the package suffix, the publish job and the GitHub Release all key off it, and the GitHub Release accompanies a publish rather than being a thing of its own
+  - `should_release` is gone. The published package is this repo's release, so `should_publish` is the single gate the rest of the pipeline hangs off - benchmarking, the package suffix and the publish job all key off it
+- [x] The `Create GitHub Release` job is gone, along with `release_is_draft` / `release_is_prerelease` and the changelog builder that fed it. A package repo's release is the package; a GitHub Release alongside it was a second thing to keep in step for no gain
+  - It predates this work rather than having been copied in - `5a6c6cf` was a fix to it - but it is still the wrong shape here
+  - The `tag` job stays: a build of `main` still tags the commit `v<assembly version>`, and the `ProtectReleaseTags` ruleset still guards those tags
+  - [ ] Existing GitHub Releases from earlier builds are still on the repo - delete them, or leave them as a record of what shipped
   - Dropped `BRANCH_PREFIX_PUBLISH_CANDIDATE` (`beta/`) and `is_publish_candidate_branch` with it: `beta/**` was never in the workflow's `push` triggers, so that branch of the logic could never fire
   - Feature / task / spike branches and PRs still pack, and still upload the `.nupkg` as a build artifact, so a package can be inspected without publishing it
 - [ ] Branch detection uses `github.ref`, which on a `pull_request` event is `refs/pull/<n>/merge` rather than a `refs/heads/...` ref - so `is_release_candidate_branch` and `is_publish_candidate_branch` are always false on a PR build
-  - Confirmed by PR #25's run, where `Create GitHub Release` was skipped
+  - Confirmed by PR #25's run, where the then-present `Create GitHub Release` job was skipped
   - Consequence: a PR from `rc/**` or `beta/**` into `main` does not publish. That is arguably what we want, but it was not a decision - it fell out of the ref check
   - It also made the old nested `if $is_pull_request_build` inside the `rc/**` branch unreachable (it set `release_is_prerelease` for an rc PR); that dead block has been removed
   - Fix, if PR builds should know their head branch: test `github.head_ref` on `pull_request` events and `github.ref` otherwise

@@ -130,21 +130,17 @@ jobs:
 
     - name: Determine NuGet publishing
       run: |
-        # This repo publishes a package rather than cutting a product release, so should_publish is
-        # the gate the rest of the pipeline hangs off, and the GitHub Release accompanies a publish
-        # rather than being a thing of its own.
-        #
-        # Three branch conventions publish, and nothing else does:
-        #   main      the release package, with a full GitHub Release
-        #   rc/**     a -rc prerelease, with a draft GitHub Release
-        #   beta/**   a -beta prerelease, with a prerelease GitHub Release
+        # Publishing the package is what this repo does instead of cutting a product release - there
+        # is no GitHub Release here, so should_publish is the gate the rest of the pipeline hangs
+        # off. Three branch conventions publish, and nothing else does:
+        #   main      the release package
+        #   rc/**     a -rc prerelease
+        #   beta/**   a -beta prerelease
         #
         # An ordinary PR used to publish too, which left a -beta package on NuGet for every pull
         # request. A feature / task / spike branch and a PR still pack, and still upload the .nupkg
         # as a build artifact, so a package can be inspected without publishing it.
         should_publish=false
-        release_is_draft=false
-        release_is_prerelease=false
 
         if $is_primary_branch
         then
@@ -152,22 +148,17 @@ jobs:
         elif $is_release_candidate_branch
         then
             should_publish=true
-            release_is_draft=true
         elif $is_publish_candidate_branch
         then
             should_publish=true
-            release_is_prerelease=true
         fi
-        # Dependabot runs only ever get a read-only token and can't reach the NuGet OIDC secret, so
-        # neither the push nor the GitHub Release could succeed from them
+        # Dependabot runs can't reach the NuGet OIDC secret, so the push would only ever fail
         if [ "${{ github.actor }}" == "dependabot[bot]" ]
         then
             should_publish=false
         fi
 
         echo "should_publish=${should_publish}" >> $GITHUB_ENV
-        echo "release_is_draft=${release_is_draft}" >> $GITHUB_ENV
-        echo "release_is_prerelease=${release_is_prerelease}" >> $GITHUB_ENV
 
     - name: Determine Benchmarking
       run: |
@@ -224,8 +215,6 @@ jobs:
       should_tag: ${{ env.should_tag }}
       should_publish: ${{ env.should_publish }}
       should_benchmark: ${{ env.should_benchmark }}
-      release_is_draft: ${{ env.release_is_draft }}
-      release_is_prerelease: ${{ env.release_is_prerelease }}
 
 
   ##########################################################
@@ -467,50 +456,3 @@ jobs:
         git_tag_prefix: "v"
         version: ${{ needs.setup.outputs.assembly_version }}
 
-
-  ##########################################################
-  ## Generate a GitHub Release
-  release:
-    name: Create GitHub Release
-
-    permissions:
-      contents: write       # create the release and upload its assets
-      pull-requests: read   # changelog builder reads PRs
-
-    if: always() && needs.setup.outputs.should_publish == 'true' && needs.build.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
-
-    needs:
-      - setup
-      - build
-      - publish
-
-    runs-on: ubuntu-latest
-
-    steps:
-    - name: Checkout
-      uses: actions/checkout@v7
-      with:
-        fetch-depth: 0               # the changelog builder needs the tag history
-        persist-credentials: false   # changelog and release use the API, not git push
-
-    - uses: actions/download-artifact@v8
-      with:
-        name: nuget_output
-        path: nuget
-
-    - name: Build Changelog
-      id: build_changelog      # Create Release reads steps.build_changelog.outputs.changelog
-      uses: mikepenz/release-changelog-builder-action@v6
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-    - name: Create Release
-      uses: ncipollo/release-action@v1
-      with:
-        tag: v${{ needs.setup.outputs.assembly_version }}
-        name: Release ${{ needs.setup.outputs.assembly_version }}
-        body: ${{ steps.build_changelog.outputs.changelog }}
-        draft: ${{ needs.setup.outputs.release_is_draft }}
-        prerelease: ${{ needs.setup.outputs.release_is_prerelease }}
-        removeArtifacts: true
-        artifacts: '**/*.nupkg'
