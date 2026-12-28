@@ -19,6 +19,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!--
+      Templates are real .cs files so the editor highlights and resolves them (see
+      docs/CodeGeneration.md), but they are inputs to BuildAll.ps1, not compilation units.
+    -->
+    <Compile Remove="**/*.Template.cs" />
+    <None Include="**/*.Template.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Remove="TestResults\**" />
     <EmbeddedResource Remove="TestResults\**" />
     <None Remove="TestResults\**" />
