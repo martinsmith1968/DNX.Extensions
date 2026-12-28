@@ -20,8 +20,11 @@ original analysis have since been resolved (see "Resolved" below); the open item
 - The `BuildData.ps1` → `.template` → `*.generated.cs` pipeline (Convert/Maths/Guard built-in-type
   families, plus their test-data counterparts) generates files that each carry **every** type's
   dead `#if`/`#elif` branches, not just their own - adding a type means touching a shared template
-  and N generated files. Documented as an accepted, known pattern (see `docs/Conversion.md`,
-  `docs/Maths.md`, `docs/Validation.md`), not treated as a bug to fix.
+  and N generated files. Reviewed in full on 2026-12-28; see
+  [docs/CodeGeneration.md](docs/CodeGeneration.md) for how the pipeline works, what it gets right
+  (no drift, reviewable output, no tooling dependency), the four agreed improvements, and why
+  Roslyn source generators and T4 were both rejected. The dead branches are no longer treated as
+  an accepted pattern - they are item 3 of that direction.
 - Library targets `netstandard2.0;net8.0;net10.0` with `Nullable` disabled project-wide, despite
   `LangVersion=Latest`. Several recently-added methods (`StreamExtensions.WriteAllText`,
   `IO.PathExtensions.CombineWith`, `Guard.IsNotNullOrEmpty`, the `Retry` delegates) have

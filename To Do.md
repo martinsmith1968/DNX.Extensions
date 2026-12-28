@@ -195,6 +195,47 @@ angle here, and nothing further coming that would change the calculus.
   `IsValidEnum` / `IsEnumOneOf`. Counted by reflection: `Guard` exposes 329 public static methods,
   304 of them generated (112 `IsBetween` + 192 comparisons) and 25 hand-written
 
+## Code generation
+
+Full review in [docs/CodeGeneration.md](docs/CodeGeneration.md) (2026-12-28), including what the
+current pipeline gets right and must not lose.
+
+- [x] **Roslyn source generators: rejected.** The checked-in output is wanted, not tolerated - it is
+  what makes a public API change reviewable as a diff, over a surface where 304 of the 329 methods
+  on `Guard` are generated. Verified first that generator-emitted XML docs do reach the `.xml`
+  documentation file, so that was not the reason
+  - [ ] Abandon `feature/converters-source-generation` - delete the branch and its worktree
+- [x] **T4: rejected.** `dotnet-t4` 3.0.0 would solve the old Visual-Studio-hosted problems, but
+  once the items below are done it buys nothing the current engine does not, beyond editor support -
+  which the last item delivers without a new dialect or dependency
+- [ ] **Generate less.** One generic method constrained to `IComparable<T>` replaces the 192
+  generated `Guard` comparison methods, and the same applies to the `Maths` `IsBetween` /
+  `GetLowerBound` / `GetUpperBound` family. Verified to compile for all 16 types on all three target
+  frameworks. Take this together with the `Guid` ordering decision above - it forces the same change
+  - [x] Benchmarked against the generated operator-based versions
+    (`tests/DNX.Extensions.Benchmarks/Validation/GuardComparisonBenchmarks.cs`): no measurable cost
+    on the operator types - `int`, `DateTime` and `decimal` all sit at or below BenchmarkDotNet's
+    resolution, and two runs of the same code disagreed on which form was faster - while `Guid` goes
+    from 37.0 ns and 80 B per call to 2.3 ns and no allocation
+  - [x] **`Guard`'s `Guid` comparisons currently reject valid arguments.**
+    `Guard.IsGreaterThan(Guid.Parse("ffffffff-ffff-ffff-ffff-fffffffffffe"), Guid.Empty)` throws,
+    because `ToBigInteger()` reads the bytes as a *signed* little-endian integer and makes that -2.
+    `Guid.NewGuid()` fills the deciding byte at random, so roughly half of all random Guids are
+    ordered below `Guid.Empty`. Found while writing the benchmark - the first run reported `NA`
+    because the benchmark for the passing path threw on every iteration. This turns the `Guid`
+    ordering item from a question of taste into a defect
+- [ ] **Snippet values** for small per-type differences: move `val > min` /
+  `val.ToBigInteger() > min.ToBigInteger()` out of an `#if` and into a `CompareAs` value in
+  `BuildData.ps1`. Needs no change to `BuildAll.ps1` at all
+- [ ] **Generation-time conditionals** for large per-type blocks (the test data sources): have
+  `BuildAll.ps1` evaluate `#if` / `#elif` / `#else` itself and emit only the matching branch, so the
+  dead branches never reach the generated file. Templates keep their current shape
+  - Sequenced deliberately (2026-12-28): this is its own piece of work, to be picked up *after* the
+    snippet change above. It is the only item here that changes `BuildAll.ps1` itself
+- [ ] **Templates as valid C#** for syntax highlighting: `*.Template.cs` excluded with
+  `<Compile Remove>`, and placeholders expressed as C# identifiers resolved by a `using` alias
+  instead of `#Tag#` markers that break the parser
+
 ## NuGet signing
 
 - [ ] https://timheuer.com/blog/use-nuget-with-github-actions-github-packages/
