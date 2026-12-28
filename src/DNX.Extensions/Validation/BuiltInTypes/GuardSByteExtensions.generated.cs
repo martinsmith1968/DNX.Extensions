@@ -13,6 +13,12 @@ using DNX.Extensions.Reflection;
 
 namespace DNX.Extensions.Validation.BuiltInTypes;
 
+// From .NET 8 the four comparison checks below are deprecated in favour of the BCL's
+// ArgumentOutOfRangeException.ThrowIf* methods (DNXE002). Guid is carved out of that: Guard orders
+// Guids through ToBigInteger() and the BCL orders them through IComparable<Guid>, which is a
+// different ordering, so the two are not equivalent. IsBetween is never deprecated - the BCL has no
+// range check. See docs/Validation.md.
+
 /// <summary>
 /// Guard Extensions.
 /// </summary>
@@ -25,6 +31,9 @@ public static partial class Guard
     /// <param name="min">The minimum.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsGreaterThan(sbyte val, sbyte min, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
 #if GuardBuiltInExtensionsGuid
@@ -51,6 +60,9 @@ public static partial class Guard
     /// </summary>
     /// <param name="exp">The exp.</param>
     /// <param name="min">The minimum.</param>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsGreaterThan(Expression<Func<sbyte>> exp, sbyte min)
     {
         IsGreaterThan(exp, exp.Compile().Invoke(), min);
@@ -63,6 +75,9 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="min">The minimum.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsGreaterThan(Expression<Func<sbyte>> exp, sbyte val, sbyte min)
     {
         IsGreaterThan(val, min, ExpressionExtensions.GetMemberName(exp));
@@ -75,6 +90,9 @@ public static partial class Guard
     /// <param name="min">The minimum.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsGreaterThanOrEqualTo(sbyte val, sbyte min, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
 #if GuardBuiltInExtensionsGuid
@@ -101,6 +119,9 @@ public static partial class Guard
     /// </summary>
     /// <param name="exp">The exp.</param>
     /// <param name="min">The minimum.</param>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsGreaterThanOrEqualTo(Expression<Func<sbyte>> exp, sbyte min)
     {
         IsGreaterThanOrEqualTo(exp, exp.Compile().Invoke(), min);
@@ -113,6 +134,9 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="min">The minimum.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsGreaterThanOrEqualTo(Expression<Func<sbyte>> exp, sbyte val, sbyte min)
     {
         IsGreaterThanOrEqualTo(val, min, ExpressionExtensions.GetMemberName(exp));
@@ -125,6 +149,9 @@ public static partial class Guard
     /// <param name="max">The maximum.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsLessThan(sbyte val, sbyte max, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
 #if GuardBuiltInExtensionsGuid
@@ -151,6 +178,9 @@ public static partial class Guard
     /// </summary>
     /// <param name="exp">The exp.</param>
     /// <param name="max">The maximum.</param>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsLessThan(Expression<Func<sbyte>> exp, sbyte max)
     {
         IsLessThan(exp, exp.Compile().Invoke(), max);
@@ -163,6 +193,9 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="max">The minimum.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsLessThan(Expression<Func<sbyte>> exp, sbyte val, sbyte max)
     {
         IsLessThan(val, max, ExpressionExtensions.GetMemberName(exp));
@@ -175,6 +208,9 @@ public static partial class Guard
     /// <param name="max">The maximum.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsLessThanOrEqualTo(sbyte val, sbyte max, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
 #if GuardBuiltInExtensionsGuid
@@ -201,6 +237,9 @@ public static partial class Guard
     /// </summary>
     /// <param name="exp">The exp.</param>
     /// <param name="max">The maximum.</param>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsLessThanOrEqualTo(Expression<Func<sbyte>> exp, sbyte max)
     {
         IsLessThanOrEqualTo(exp, exp.Compile().Invoke(), max);
@@ -213,6 +252,9 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="max">The maximum.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+    [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsLessThanOrEqualTo(Expression<Func<sbyte>> exp, sbyte val, sbyte max)
     {
         IsLessThanOrEqualTo(val, max, ExpressionExtensions.GetMemberName(exp));
