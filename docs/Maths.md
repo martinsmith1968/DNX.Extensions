@@ -56,7 +56,14 @@ the enum that returns a human-readable format string for the chosen bounds type 
 `"between {0} and {1}"` for `Inclusive`) - this is what the Validation namespace's `Guard.IsBetween`
 uses to build its exception messages.
 
-`Guid` has no native ordering, so its `IsBetween`/`GetLowerBound`/`GetUpperBound` implementations
-round-trip each value through `BigInteger` (`value.ToBigInteger() >= lowerBound.ToBigInteger()`,
-etc., behind an `#if MathsExtensionsGuid` in the template) to compare them; `BigInteger` itself and
-all the other numeric/date/time types compare natively with their own `<`/`>`/`<=`/`>=` operators.
+`Guid` has no comparison *operators*, so its `IsBetween`/`GetLowerBound`/`GetUpperBound`
+implementations compare through `IComparable<Guid>` instead (`value.CompareTo(lowerBound) >= 0`,
+etc., behind an `#if MathsExtensionsGuid` in the template); `BigInteger` itself and all the other
+numeric/date/time types compare natively with their own `<`/`>`/`<=`/`>=` operators.
+
+That is the same ordering `OrderBy`, `Array.Sort`, `SortedSet<Guid>` and the BCL's
+`ArgumentOutOfRangeException.ThrowIf*` give a `Guid`. Until v3.0 these comparisons went through
+`ToBigInteger()`, which reads `Guid.ToByteArray()` as a *signed* little-endian integer - so a Guid
+whose final byte had its high bit set sorted below `Guid.Empty`, which is about half of all values
+from `Guid.NewGuid()`. `ToBigInteger()` / `ToGuid()` remain as conversions; they are simply no
+longer used to order anything.
