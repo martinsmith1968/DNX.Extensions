@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using DNX.Extensions.Enumerations;
 using DNX.Extensions.Reflection;
 
@@ -9,6 +10,26 @@ namespace DNX.Extensions.Validation.BuiltInTypes
 {
     public static partial class Guard
     {
+        /// <summary>
+        /// Ensures the value is a valid Enum value
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="val">The value.</param>
+        /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+        /// <exception cref="ArgumentException"></exception>
+        public static void IsValidEnum<T>(T val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+            where T : struct, Enum
+        {
+            if (val.IsValidEnum())
+            {
+                return;
+            }
+
+            throw new ArgumentException(
+                $"{paramName} must be a valid {typeof(T).Name} value", paramName
+            );
+        }
+
         /// <summary>
         /// Ensures the expression is a valid Enum value
         /// </summary>
@@ -30,16 +51,35 @@ namespace DNX.Extensions.Validation.BuiltInTypes
         public static void IsValidEnum<T>(this Expression<Func<T>> exp, T val)
             where T : struct, Enum
         {
-            if (val.IsValidEnum())
+            IsValidEnum(val, ExpressionExtensions.GetMemberName(exp));
+        }
+
+        /// <summary>
+        /// Ensures the value is one of the allowed Enum values
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="val">The value.</param>
+        /// <param name="allowed">The allowed.</param>
+        /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+        /// <remarks>
+        /// There is no <c>params</c> form of this overload: a <c>params</c> array has to be the last
+        /// parameter, which leaves nowhere to put the optional captured argument name. Pass a
+        /// collection expression instead - <c>Guard.IsEnumOneOf(status, [Status.Pending, Status.Active])</c>.
+        /// </remarks>
+        /// <exception cref="ArgumentException"></exception>
+        public static void IsEnumOneOf<T>(T val, IList<T> allowed, [CallerArgumentExpression(nameof(val))] string paramName = null)
+            where T : struct, Enum
+        {
+            if (!val.IsValueOneOf(allowed))
             {
-                return;
+                var allowedValues = allowed
+                    .Select(a => Convert.ToString(a));
+
+                throw new ArgumentException(
+                    $"{paramName} must be an allowed {typeof(T).Name} value: {string.Join(",", allowedValues)}",
+                    paramName
+                );
             }
-
-            var memberName = ExpressionExtensions.GetMemberName(exp);
-
-            throw new ArgumentException(
-                $"{memberName} must be a valid {typeof(T).Name} value", memberName
-            );
         }
 
         /// <summary>
@@ -77,18 +117,7 @@ namespace DNX.Extensions.Validation.BuiltInTypes
         public static void IsEnumOneOf<T>(this Expression<Func<T>> exp, T val, IList<T> allowed)
             where T : struct, Enum
         {
-            if (!val.IsValueOneOf(allowed))
-            {
-                var memberName = ExpressionExtensions.GetMemberName(exp);
-
-                var allowedValues = allowed
-                    .Select(a => Convert.ToString(a));
-
-                throw new ArgumentException(
-                    $"{memberName} must be an allowed {typeof(T).Name} value: {string.Join(",", allowedValues)}",
-                    memberName
-                );
-            }
+            IsEnumOneOf(val, allowed, ExpressionExtensions.GetMemberName(exp));
         }
     }
 }

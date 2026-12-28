@@ -223,7 +223,7 @@ public static class EnumerationExtensions
     /// <exception cref="EnumTypeException"></exception>
     public static bool IsValidEnum(this string value, Type type, bool ignoreCase)
     {
-        Guard.IsNotNull(() => type);
+        Guard.IsNotNull(type);
 
         if (!type.IsEnum)
         {

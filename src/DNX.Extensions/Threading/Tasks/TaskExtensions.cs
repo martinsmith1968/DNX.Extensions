@@ -25,7 +25,7 @@ public static class TaskExtensions
     /// <exception cref="TimeoutException">The task did not complete within the timeout.</exception>
     public static async Task WithTimeout(this Task task, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(() => task);
+        Guard.IsNotNull(task);
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var timeoutTask = Task.Delay(timeout, timeoutCts.Token);
@@ -58,7 +58,7 @@ public static class TaskExtensions
     /// <exception cref="TimeoutException">The task did not complete within the timeout.</exception>
     public static async Task<T> WithTimeout<T>(this Task<T> task, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(() => task);
+        Guard.IsNotNull(task);
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var timeoutTask = Task.Delay(timeout, timeoutCts.Token);
@@ -85,7 +85,7 @@ public static class TaskExtensions
     /// <param name="exceptionHandler">The exception handler.</param>
     public static void FireAndForget(this Task task, Action<Exception> exceptionHandler = null)
     {
-        Guard.IsNotNull(() => task);
+        Guard.IsNotNull(task);
 
         _ = FireAndForgetAsync(task, exceptionHandler);
     }
@@ -117,7 +117,7 @@ public static class TaskExtensions
     {
         var taskList = tasks?.ToList();
 
-        Guard.IsNotNullOrEmpty(() => taskList);
+        Guard.IsNotNullOrEmpty(taskList);
 
         var whenAllTask = Task.WhenAll(taskList);
 
@@ -148,7 +148,7 @@ public static class TaskExtensions
     {
         var taskList = tasks?.ToList();
 
-        Guard.IsNotNullOrEmpty(() => taskList);
+        Guard.IsNotNullOrEmpty(taskList);
 
         var whenAllTask = Task.WhenAll(taskList);
 

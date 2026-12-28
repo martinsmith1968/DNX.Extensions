@@ -89,7 +89,7 @@ public static class DirectoryInfoExtensions
     /// <returns>The same <see cref="DirectoryInfo"/>, refreshed to reflect its existence.</returns>
     public static DirectoryInfo EnsureExists(this DirectoryInfo directoryInfo)
     {
-        Guard.IsNotNull(() => directoryInfo);
+        Guard.IsNotNull(directoryInfo);
 
         if (!directoryInfo.Exists)
         {

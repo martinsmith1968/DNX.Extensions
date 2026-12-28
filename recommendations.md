@@ -10,10 +10,6 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ### Low impact
 
-- `Guard.cs` (`src/DNX.Extensions/Validation/BuiltInTypes/Guard.cs:18-21`) compiles an `Expression<Func<T>>`
-  on every call just to get a parameter name - relatively expensive for a guard-clause primitive.
-  This is a deliberate design tradeoff (automatic parameter-name capture vs. raw performance), not
-  a bug - worth a conscious decision rather than a reflexive fix.
 - `src/DNX.Extensions/Arrays/ArrayExtensions.cs:5` has `#pragma warning disable 1591` and ships
   with zero XML docs on its public methods - the only file in `src/` that does this, invisible to
   CI because `CS1591` is already suppressed project-wide (`DNX.Extensions.csproj:17`).
@@ -36,6 +32,16 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ## Resolved
 
+- **`Guard` compiled an `Expression<Func<T>>` on every call** just to recover a parameter name.
+  Measured at ~104,000 ns and 4,351 B *per guard clause*
+  (`tests/DNX.Extensions.Benchmarks/Validation/GuardBenchmarks.cs`) - the original note called this
+  "relatively expensive", which undersold it by about five orders of magnitude. Every check now
+  also has a value overload that takes the argument directly and gets its name from
+  `[CallerArgumentExpression]` at compile time, with no expression tree involved: sub-nanosecond
+  and zero allocation. The expression overloads are kept (they delegate to the value ones, so
+  the checking logic exists once) and the library's own ~38 call sites were moved to the value
+  form. An `internal` `CallerArgumentExpressionAttribute` polyfill covers `netstandard2.0`.
+  See `docs/Validation.md` for the two call shapes and how they differ.
 - **Inconsistent / missing null-guarding** - `DictionaryExtensions` and `ArrayExtensions.PadLeft`/`Reduce`
   now consistently use `Guard.IsNotNull`/`Guard.IsNotNullOrEmpty`.
 - **Silent, undiagnosable exception swallowing** - `ObjectExtensions.To<T>`/`ChangeType<T>` and

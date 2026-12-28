@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using DNX.Extensions.Linq;
 using DNX.Extensions.Reflection;
 
@@ -13,6 +14,26 @@ namespace DNX.Extensions.Validation.BuiltInTypes;
 /// </summary>
 public static partial class Guard
 {
+    /// <summary>
+    /// Ensures the specified value is true.
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+    public static void IsTrue(bool val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
+        if (val)
+        {
+            return;
+        }
+
+        throw new ArgumentOutOfRangeException(
+            paramName,
+            false,
+            $"{paramName} must be true"
+        );
+    }
+
     /// <summary>
     /// Ensures the specified exp is true.
     /// </summary>
@@ -30,17 +51,26 @@ public static partial class Guard
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
     public static void IsTrue(Expression<Func<bool>> exp, bool val)
     {
-        if (val)
+        IsTrue(val, ExpressionExtensions.GetMemberName(exp));
+    }
+
+    /// <summary>
+    /// Ensures the specified value is false.
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+    public static void IsFalse(bool val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
+        if (!val)
         {
             return;
         }
 
-        var memberName = ExpressionExtensions.GetMemberName(exp);
-
         throw new ArgumentOutOfRangeException(
-            memberName,
-            false,
-            $"{memberName} must be true"
+            paramName,
+            true,
+            $"{paramName} must be false"
         );
     }
 
@@ -61,18 +91,26 @@ public static partial class Guard
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
     public static void IsFalse(Expression<Func<bool>> exp, bool val)
     {
-        if (!val)
+        IsFalse(val, ExpressionExtensions.GetMemberName(exp));
+    }
+
+    /// <summary>
+    /// Ensures the specified value is not null
+    /// </summary>
+    /// <typeparam name="T">Any reference type</typeparam>
+    /// <param name="val">The value.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentNullException"></exception>
+    public static void IsNotNull<T>(T val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+        where T : class
+    {
+        if (val == null)
         {
-            return;
+            throw new ArgumentNullException(
+                paramName,
+                $"{paramName} must not be null"
+            );
         }
-
-        var memberName = ExpressionExtensions.GetMemberName(exp);
-
-        throw new ArgumentOutOfRangeException(
-            memberName,
-            true,
-            $"{memberName} must be false"
-        );
     }
 
     /// <summary>
@@ -83,17 +121,7 @@ public static partial class Guard
     public static void IsNotNull<T>(Expression<Func<T>> exp)
         where T : class
     {
-        var val = exp.Compile().Invoke();
-
-        IsNotNull(exp, val);
-    }
-
-    internal static void IsNotNull<T>(Expression<Func<T>> exp, string memberNameOverride)
-        where T : class
-    {
-        var val = exp.Compile().Invoke();
-
-        IsNotNull(exp, val, memberNameOverride);
+        IsNotNull(exp, exp.Compile().Invoke());
     }
 
     /// <summary>
@@ -106,20 +134,21 @@ public static partial class Guard
     public static void IsNotNull<T>(Expression<Func<T>> exp, T val)
         where T : class
     {
-        IsNotNull(exp, val, null);
+        IsNotNull(val, ExpressionExtensions.GetMemberName(exp));
     }
 
-    internal static void IsNotNull<T>(Expression<Func<T>> exp, T val, string memberNameOverride)
-        where T : class
+    /// <summary>
+    /// Ensures the specified value is not null or empty
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentException"></exception>
+    public static void IsNotNullOrEmpty(string val, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
-        if (val == null)
+        if (string.IsNullOrEmpty(val))
         {
-            var memberName = ExpressionExtensions.GetMemberName(exp)
-                             ?? memberNameOverride;
-
-            throw new ArgumentNullException(
-                memberName,
-                $"{memberName} must not be null"
+            throw new ArgumentException(
+                $"{paramName} must not be null or empty", paramName
             );
         }
     }
@@ -141,12 +170,22 @@ public static partial class Guard
     /// <remarks>Use this if you are not happy that the expression exp will be invoked more than once by your method.</remarks>
     public static void IsNotNullOrEmpty(Expression<Func<string>> exp, string val)
     {
-        if (string.IsNullOrEmpty(val))
-        {
-            var memberName = ExpressionExtensions.GetMemberName(exp);
+        IsNotNullOrEmpty(val, ExpressionExtensions.GetMemberName(exp));
+    }
 
+    /// <summary>
+    /// Ensures the specified value is not null or empty
+    /// </summary>
+    /// <typeparam name="T">The element type of the enumerable</typeparam>
+    /// <param name="val">The value.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentException"></exception>
+    public static void IsNotNullOrEmpty<T>(IEnumerable<T> val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
+        if (!val.HasAny())
+        {
             throw new ArgumentException(
-                $"{memberName} must not be null or empty", memberName
+                $"{paramName} must not be null or empty", paramName
             );
         }
     }
@@ -170,12 +209,21 @@ public static partial class Guard
     /// <remarks>Use this if you are not happy that the expression exp will be invoked more than once by your method.</remarks>
     public static void IsNotNullOrEmpty<T>(Expression<Func<IEnumerable<T>>> exp, IEnumerable<T> val)
     {
-        if (!val.HasAny())
-        {
-            var memberName = ExpressionExtensions.GetMemberName(exp);
+        IsNotNullOrEmpty(val, ExpressionExtensions.GetMemberName(exp));
+    }
 
+    /// <summary>
+    /// Ensures the specified value is not null or whitespace
+    /// </summary>
+    /// <param name="val">The value.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentException"></exception>
+    public static void IsNotNullOrWhitespace(string val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    {
+        if (string.IsNullOrWhiteSpace(val))
+        {
             throw new ArgumentException(
-                $"{memberName} must not be null or empty", memberName
+                $"{paramName} must not be null or whitespace", paramName
             );
         }
     }
@@ -197,13 +245,6 @@ public static partial class Guard
     /// <remarks>Use this if you are not happy that the expression exp will be invoked more than once by your method.</remarks>
     public static void IsNotNullOrWhitespace(Expression<Func<string>> exp, string val)
     {
-        if (string.IsNullOrWhiteSpace(val))
-        {
-            var memberName = ExpressionExtensions.GetMemberName(exp);
-
-            throw new ArgumentException(
-                $"{memberName} must not be null or whitespace", memberName
-            );
-        }
+        IsNotNullOrWhitespace(val, ExpressionExtensions.GetMemberName(exp));
     }
 }

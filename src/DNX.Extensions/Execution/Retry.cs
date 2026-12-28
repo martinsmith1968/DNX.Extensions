@@ -67,7 +67,7 @@ public static class Retry
         Action<Exception, int> onRetry = null,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(() => action);
+        Guard.IsNotNull(action);
 
         Execute(
             () =>
@@ -98,8 +98,8 @@ public static class Retry
         Action<Exception, int> onRetry = null,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(() => func);
-        Guard.IsGreaterThan(() => maxAttempts, 0);
+        Guard.IsNotNull(func);
+        Guard.IsGreaterThan(maxAttempts, 0);
 
         delayProvider ??= DefaultDelayProvider;
 
@@ -147,7 +147,7 @@ public static class Retry
         Action<Exception, int> onRetry = null,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(() => taskFactory);
+        Guard.IsNotNull(taskFactory);
 
         await ExecuteAsync(
             async () =>
@@ -178,8 +178,8 @@ public static class Retry
         Action<Exception, int> onRetry = null,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(() => taskFactory);
-        Guard.IsGreaterThan(() => maxAttempts, 0);
+        Guard.IsNotNull(taskFactory);
+        Guard.IsGreaterThan(maxAttempts, 0);
 
         delayProvider ??= DefaultDelayProvider;
 

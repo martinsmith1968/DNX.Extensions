@@ -27,7 +27,7 @@ public static class QueueExtensions
     /// <param name="items">The items.</param>
     public static void EnqueueRange<T>(this Queue<T> queue, IEnumerable<T> items)
     {
-        Guard.IsNotNull(() => queue);
+        Guard.IsNotNull(queue);
 
         if (items == null)
         {

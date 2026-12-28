@@ -60,7 +60,7 @@ or via the .NET CLI:
 | `Streams` ([docs](docs/Streams.md)) | `Stream` read/write helpers |
 | `Strings` ([docs](docs/Strings.md)) | Case conversion, substring extraction, masking, splitting, regex parsing, interpolation |
 | `Threading` ([docs](docs/Threading.md)) | Thread-start helpers, producer/consumer queue, named mutexes, `Task` helpers (timeout, fire-and-forget, aggregated `WhenAll` failures) |
-| `Validation` ([docs](docs/Validation.md)) | `Guard` - expression-based parameter guard clauses, capturing the parameter name automatically |
+| `Validation` ([docs](docs/Validation.md)) | `Guard` - parameter guard clauses, capturing the argument name automatically |
 
 ## Versioning
 

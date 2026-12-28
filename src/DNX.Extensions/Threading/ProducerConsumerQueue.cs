@@ -506,7 +506,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// </remarks>
     public void AddItem(T item)
     {
-        Guard.IsNotNull(() => item);
+        Guard.IsNotNull(item);
 
         EnqueueItem(item);
     }

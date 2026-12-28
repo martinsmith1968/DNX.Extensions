@@ -16,7 +16,7 @@ public static class PathExtensions
     /// <returns>System.String.</returns>
     public static string CombineWith(this string path, params string[] paths)
     {
-        Guard.IsNotNull(() => path);
+        Guard.IsNotNull(path);
 
         return Path.Combine([path, .. paths ?? []]);
     }
