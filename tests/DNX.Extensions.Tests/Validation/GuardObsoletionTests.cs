@@ -107,9 +107,7 @@ public class GuardObsoletionTests
     [Fact]
     public void Comparison_checks_the_BCL_covers_are_deprecated_as_DNXE002()
     {
-        var methods = GuardMethods(DeprecatedComparisonNames)
-            .Where(m => SubjectType(m) != typeof(Guid))
-            .ToList();
+        var methods = GuardMethods(DeprecatedComparisonNames).ToList();
 
         methods.ShouldNotBeEmpty();
 
@@ -125,10 +123,11 @@ public class GuardObsoletionTests
     }
 
     [Fact]
-    public void Guid_comparisons_are_not_deprecated()
+    public void Guid_comparisons_are_deprecated_like_every_other_type()
     {
-        // Guard orders Guids through ToBigInteger(), the BCL through IComparable<Guid>; the two are
-        // not the same ordering, so pointing callers at the BCL would change behaviour.
+        // Guard used to order Guids through ToBigInteger() and the BCL through IComparable<Guid>,
+        // so the Guid overloads were deliberately left undeprecated. Both now order through
+        // IComparable<Guid>, so they agree and the carve-out is gone.
         var methods = GuardMethods(DeprecatedComparisonNames)
             .Where(m => SubjectType(m) == typeof(Guid))
             .ToList();
@@ -137,7 +136,7 @@ public class GuardObsoletionTests
 
         foreach (var method in methods)
         {
-            Obsoletion(method).ShouldBeNull($"{method} is not equivalent to any BCL check");
+            Obsoletion(method).ShouldNotBeNull($"{method} should be deprecated");
         }
     }
 

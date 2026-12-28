@@ -5,7 +5,6 @@
 // </auto-generated>
 
 using System;
-using DNX.Extensions.Conversion;
 
 namespace DNX.Extensions.Maths.BuiltInTypes;
 
@@ -84,16 +83,16 @@ public static class MathsTimeSpanExtensions
         {
 #if MathsExtensionsGuid
             case IsBetweenBoundsType.IncludeLowerAndUpper:
-                return (value.ToBigInteger() >= lowerBound.ToBigInteger()) && (value.ToBigInteger() <= upperBound.ToBigInteger());
+                return (value.CompareTo(lowerBound) >= 0) && (value.CompareTo(upperBound) <= 0);
 
             case IsBetweenBoundsType.ExcludeLowerAndUpper:
-                return (value.ToBigInteger() > lowerBound.ToBigInteger()) && (value.ToBigInteger() < upperBound.ToBigInteger());
+                return (value.CompareTo(lowerBound) > 0) && (value.CompareTo(upperBound) < 0);
 
             case IsBetweenBoundsType.IncludeLowerExcludeUpper:
-                return (value.ToBigInteger() >= lowerBound.ToBigInteger()) && (value.ToBigInteger() < upperBound.ToBigInteger());
+                return (value.CompareTo(lowerBound) >= 0) && (value.CompareTo(upperBound) < 0);
 
             case IsBetweenBoundsType.ExcludeLowerIncludeUpper:
-                return (value.ToBigInteger() > lowerBound.ToBigInteger()) && (value.ToBigInteger() <= upperBound.ToBigInteger());
+                return (value.CompareTo(lowerBound) > 0) && (value.CompareTo(upperBound) <= 0);
 #else
             case IsBetweenBoundsType.IncludeLowerAndUpper:
                 return (value >= lowerBound) && (value <= upperBound);
@@ -135,7 +134,7 @@ public static class MathsTimeSpanExtensions
     {
         return allowEitherOrder
 #if MathsExtensionsGuid
-            ? min.ToBigInteger() < max.ToBigInteger() ? min : max
+            ? min.CompareTo(max) < 0 ? min : max
 #else
             ? min < max ? min : max
 #endif
@@ -164,7 +163,7 @@ public static class MathsTimeSpanExtensions
     {
         return allowEitherOrder
 #if MathsExtensionsGuid
-            ? min.ToBigInteger() > max.ToBigInteger() ? min : max
+            ? min.CompareTo(max) > 0 ? min : max
 #else
             ? min > max ? min : max
 #endif

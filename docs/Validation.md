@@ -106,12 +106,8 @@ are not drop-in renames of one another.
 | `Guard.IsLessThan(x, max)` | `ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(x, max)` |
 | `Guard.IsLessThanOrEqualTo(x, max)` | `ArgumentOutOfRangeException.ThrowIfGreaterThan(x, max)` |
 
-Two differences worth knowing before you migrate a call:
+One difference worth knowing before you migrate a call:
 
-- **`Guid` is not deprecated at all.** The BCL's `ThrowIf*` methods order through
-  `IComparable<Guid>`, and `Guard` orders through `ToBigInteger()`; those are different orderings,
-  so the two are not equivalent and the generated `Guid` overloads are deliberately left without the
-  attribute (`#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid` in the template).
 - **`float` / `double` disagree over `NaN`.** `Guard` compares with the type's own operators, where
   every comparison against `NaN` is false, so any check involving `NaN` fails. The BCL compares with
   `IComparable<T>`, which sorts `NaN` below every other value - so, for instance,
@@ -125,7 +121,6 @@ Not deprecated, on any target framework:
 - `IsTrue` / `IsFalse`
 - `IsNotNullOrEmpty` over an `IEnumerable<T>`
 - `IsValidEnum` / `IsEnumOneOf`
-- every `Guid` comparison, per above
 - and across all of these, one consistent message wording on `netstandard2.0`, `net8.0` and `net10.0`
 
 ## Guard class - core methods (`Guard.cs`, hand-written)
@@ -182,10 +177,10 @@ above.
 
 | Method Name | Value form | Expression form | Description |
 | --- | --- | --- | --- |
-| IsGreaterThan | val, min [, paramName] | exp, min [, val] | Throws `ArgumentOutOfRangeException` unless the value is greater than `min`. Deprecated on `net8.0`+ (except for `Guid`) - [DNXE002](#DNXE002) |
-| IsGreaterThanOrEqualTo | val, min [, paramName] | exp, min [, val] | ... unless the value is greater than or equal to `min`. Deprecated on `net8.0`+ (except for `Guid`) - [DNXE002](#DNXE002) |
-| IsLessThan | val, max [, paramName] | exp, max [, val] | ... unless the value is less than `max`. Deprecated on `net8.0`+ (except for `Guid`) - [DNXE002](#DNXE002) |
-| IsLessThanOrEqualTo | val, max [, paramName] | exp, max [, val] | ... unless the value is less than or equal to `max`. Deprecated on `net8.0`+ (except for `Guid`) - [DNXE002](#DNXE002) |
+| IsGreaterThan | val, min [, paramName] | exp, min [, val] | Throws `ArgumentOutOfRangeException` unless the value is greater than `min`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
+| IsGreaterThanOrEqualTo | val, min [, paramName] | exp, min [, val] | ... unless the value is greater than or equal to `min`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
+| IsLessThan | val, max [, paramName] | exp, max [, val] | ... unless the value is less than `max`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
+| IsLessThanOrEqualTo | val, max [, paramName] | exp, max [, val] | ... unless the value is less than or equal to `max`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
 | IsBetween | val, min, max [, paramName] | exp, min, max | Inclusive bounds check (same semantics as `Maths{Type}Extensions.IsBetween`) |
 | IsBetween | val, min, max, boundsType [, paramName] | exp, min, max, boundsType | As above, with explicit `IsBetweenBoundsType` control |
 | IsBetween | val, bound1, bound2, allowEitherOrder, boundsType [, paramName] | exp, bound1, bound2, allowEitherOrder, boundsType | Full control - bounds may be given in either order |
@@ -208,9 +203,15 @@ Guard.IsGreaterThan(score, 10);
 //   Message contains "score must be greater than 10"
 ```
 
-As in Maths, `Guid` has no comparison *operators*, so these comparisons round-trip through
-`BigInteger` (`val.ToBigInteger() > min.ToBigInteger()`, etc., behind an
+As in Maths, `Guid` has no comparison *operators*, so these comparisons go through
+`IComparable<Guid>` instead (`val.CompareTo(min) > 0`, etc., behind an
 `#if GuardBuiltInExtensionsGuid` in the template); every other type compares natively with its own
-operators. Note that this is not the ordering `Guid.CompareTo` gives: `ToBigInteger` reads
-`Guid.ToByteArray()` as a little-endian signed integer, so it can even be negative. Which of the two
-orderings `Guard` ought to use is an open question - see `To Do.md`.
+operators.
+
+**Changed in v3.0.** These comparisons previously ordered Guids through `ToBigInteger()`, a *signed*
+little-endian read of `Guid.ToByteArray()`. A Guid whose final byte had its high bit set therefore
+read as negative and sorted below `Guid.Empty` - so
+`Guard.IsGreaterThan(Guid.Parse("ffffffff-ffff-ffff-ffff-fffffffffffe"), Guid.Empty)` threw, even
+though every other ordering in .NET puts that value above `Guid.Empty`. `Guid.NewGuid()` fills that
+byte at random, so roughly half of all random Guids were affected. `Guid` comparisons now agree with
+the BCL, which is why they are deprecated under DNXE002 along with every other type.

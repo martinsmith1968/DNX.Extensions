@@ -6,7 +6,6 @@
 using System;
 using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
-using DNX.Extensions.Conversion;
 using DNX.Extensions.Maths;
 using DNX.Extensions.Maths.BuiltInTypes;
 using DNX.Extensions.Reflection;
@@ -14,10 +13,9 @@ using DNX.Extensions.Reflection;
 namespace DNX.Extensions.Validation.BuiltInTypes;
 
 // From .NET 8 the four comparison checks below are deprecated in favour of the BCL's
-// ArgumentOutOfRangeException.ThrowIf* methods (DNXE002). Guid is carved out of that: Guard orders
-// Guids through ToBigInteger() and the BCL orders them through IComparable<Guid>, which is a
-// different ordering, so the two are not equivalent. IsBetween is never deprecated - the BCL has no
-// range check. See docs/Validation.md.
+// ArgumentOutOfRangeException.ThrowIf* methods (DNXE002), for every type including Guid - both now
+// order through IComparable<T>, so they agree. IsBetween is never deprecated: the BCL has no range
+// check. See docs/Validation.md.
 
 /// <summary>
 /// Guard Extensions.
@@ -31,13 +29,13 @@ public static partial class Guard
     /// <param name="min">The minimum.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThan(decimal val, decimal min, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
 #if GuardBuiltInExtensionsGuid
-        if (val.ToBigInteger() > min.ToBigInteger())
+        if (val.CompareTo(min) > 0)
 #else
         if (val > min)
 #endif
@@ -60,7 +58,7 @@ public static partial class Guard
     /// </summary>
     /// <param name="exp">The exp.</param>
     /// <param name="min">The minimum.</param>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThan(Expression<Func<decimal>> exp, decimal min)
@@ -75,7 +73,7 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="min">The minimum.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThan(Expression<Func<decimal>> exp, decimal val, decimal min)
@@ -90,13 +88,13 @@ public static partial class Guard
     /// <param name="min">The minimum.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThanOrEqualTo(decimal val, decimal min, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
 #if GuardBuiltInExtensionsGuid
-        if (val.ToBigInteger() >= min.ToBigInteger())
+        if (val.CompareTo(min) >= 0)
 #else
         if (val >= min)
 #endif
@@ -119,7 +117,7 @@ public static partial class Guard
     /// </summary>
     /// <param name="exp">The exp.</param>
     /// <param name="min">The minimum.</param>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThanOrEqualTo(Expression<Func<decimal>> exp, decimal min)
@@ -134,7 +132,7 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="min">The minimum.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThanOrEqualTo(Expression<Func<decimal>> exp, decimal val, decimal min)
@@ -149,13 +147,13 @@ public static partial class Guard
     /// <param name="max">The maximum.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThan(decimal val, decimal max, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
 #if GuardBuiltInExtensionsGuid
-        if (val.ToBigInteger() < max.ToBigInteger())
+        if (val.CompareTo(max) < 0)
 #else
         if (val < max)
 #endif
@@ -178,7 +176,7 @@ public static partial class Guard
     /// </summary>
     /// <param name="exp">The exp.</param>
     /// <param name="max">The maximum.</param>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThan(Expression<Func<decimal>> exp, decimal max)
@@ -193,7 +191,7 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="max">The minimum.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThan(Expression<Func<decimal>> exp, decimal val, decimal max)
@@ -208,13 +206,13 @@ public static partial class Guard
     /// <param name="max">The maximum.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThanOrEqualTo(decimal val, decimal max, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
 #if GuardBuiltInExtensionsGuid
-        if (val.ToBigInteger() <= max.ToBigInteger())
+        if (val.CompareTo(max) <= 0)
 #else
         if (val <= max)
 #endif
@@ -237,7 +235,7 @@ public static partial class Guard
     /// </summary>
     /// <param name="exp">The exp.</param>
     /// <param name="max">The maximum.</param>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThanOrEqualTo(Expression<Func<decimal>> exp, decimal max)
@@ -252,7 +250,7 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="max">The maximum.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid
+#if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThanOrEqualTo(Expression<Func<decimal>> exp, decimal val, decimal max)
