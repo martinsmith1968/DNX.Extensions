@@ -98,29 +98,31 @@ netstandard2.0, so this needs no generic math, no `INumber<T>` and no per-target
 That collapses 192 generated `Guard` comparison methods into 4, and the same applies to the `Maths`
 `IsBetween` / `GetLowerBound` / `GetUpperBound` family. Three consequences:
 
-- `Guid` ordering moves to `Guid.CompareTo` - which is the change already proposed in `To Do.md` on
-  its own merits. The two decisions should be taken together, and the benchmarking below turned up
-  a reason to take them sooner rather than later.
+- `Guid` ordering moves to `Guid.CompareTo`. This has **already happened**, separately: the
+  benchmarking below turned up a defect in the old ordering, and it was fixed on its own merits in
+  PR #31. The collapse no longer depends on it.
 - `float` / `double` `NaN` handling moves to `CompareTo` semantics, which removes the divergence
   documented under DNXE002 in [Validation.md](Validation.md).
 - It is binary breaking, which suits 3.0.
 
-#### The Guid ordering is not merely unusual, it rejects valid arguments
+#### Aside: the benchmark found a defect (since fixed)
 
-Found while writing the benchmark below, not by reading the code. `Guard.IsGreaterThan` on
+Worth recording, because it is the clearest argument for measuring a thing before re-tooling around
+it. Until PR #31, `Guard.IsGreaterThan` on
 
 ```csharp
 Guard.IsGreaterThan(Guid.Parse("ffffffff-ffff-ffff-ffff-fffffffffffe"), Guid.Empty);
 ```
 
-**throws `ArgumentOutOfRangeException`**, although every other ordering in .NET - `OrderBy`,
-`SortedSet<Guid>`, `Guid.CompareTo`, the BCL `ThrowIf*` family - puts that value above
-`Guid.Empty`. `ToBigInteger()` reads `Guid.ToByteArray()` as a *signed* little-endian integer, so
-a Guid whose final byte has its high bit set comes out negative; this one is -2.
+**threw `ArgumentOutOfRangeException`**, although every other ordering in .NET - `OrderBy`,
+`SortedSet<Guid>`, `Guid.CompareTo`, the BCL `ThrowIf*` family - puts that value above `Guid.Empty`.
+`ToBigInteger()` reads `Guid.ToByteArray()` as a *signed* little-endian integer, so a Guid whose
+final byte has its high bit set came out negative.
 
-`Guid.NewGuid()` fills that byte at random, so approximately half of all random Guids are ordered
+`Guid.NewGuid()` fills that byte at random, so approximately half of all random Guids were ordered
 below `Guid.Empty` by these guards. The first benchmark run reported `NA` for the generated Guid
-case precisely because the benchmark for the *passing* path threw on every iteration.
+case precisely because the benchmark for the *passing* path threw on every iteration. `Guard` and
+`Maths` now compare Guids through `IComparable<Guid>`.
 
 #### Measured cost
 
@@ -129,31 +131,34 @@ usually inlined, but that is exactly the sort of assumption the expression-tree 
 disproved once. `GuardComparisonBenchmarks` in `tests/DNX.Extensions.Benchmarks` holds the
 prototype; it is `internal` to that project, so no library API moves until the numbers justify it.
 
-BenchmarkDotNet v0.15.8, .NET 10.0.16, Intel Core i9-10885H CPU 2.40GHz:
+BenchmarkDotNet v0.15.8, .NET 10.0.16, Intel Core i9-10885H CPU 2.40GHz, measured against `main`
+after PR #31:
 
-| Comparison | Generated, operators | Generic, `IComparable<T>` |
+| Comparison | Generated | Generic, `IComparable<T>` |
 | --- | ---: | ---: |
-| `int` | 2.4105 ns | 0.4524 ns |
-| `DateTime` | 0.4997 ns | 0.7477 ns |
-| `decimal` | 7.2393 ns | 7.5198 ns |
-| `Guid` | 37.0042 ns, **80 B** | 2.3234 ns, 0 B |
+| `int` | 0.2734 ns | 0.4395 ns |
+| `DateTime` | 0.4667 ns | 0.3819 ns |
+| `decimal` | 7.5980 ns | 7.9877 ns |
+| `Guid` | 1.8627 ns | 2.0711 ns |
 
-**`Guid` is the only row to draw a conclusion from, and it is emphatic**: the generic form is about
-16x faster and allocates nothing, where the generated form allocates on every call because
-`ToBigInteger()` goes through `Guid.ToByteArray()`. The `Guid_OrderingsDisagree` benchmark, which
-performs the conversion twice, costs 49 ns and 120 B.
+**There is no performance argument either way.** Every row is a wash, and the three cheap ones are
+at or below what BenchmarkDotNet can resolve - an earlier run of the identical code put `int` at
+0.0117 ns generated against 0.3862 ns generic, the opposite ordering, from the same source on the
+same machine. At this scale the JIT either elides the call or does not, and which way it falls moves
+the number by more than the difference being measured.
 
-The other three rows are at or below what BenchmarkDotNet can resolve, and should not be read as
-results. An earlier run of the same code put `int` at 0.0117 ns generated against 0.3862 ns generic
-- the opposite ordering to the table above, from the same source on the same machine. At this scale
-the JIT either elides the call or does not, and which way it falls moves the number by more than the
-difference being measured. The honest summary for `int`, `DateTime` and `decimal` is that the two
-forms are indistinguishable.
+The `Guid` row used to be the exception, and is worth recording because it shows what PR #31 bought.
+Before it, the generated code compared Guids by converting through `ToBigInteger()`:
 
-So there is no measured performance argument against the change, and a clear one for it on `Guid`.
-Set against the 104,000 ns the expression overloads cost for years, nothing here is the deciding
-factor anyway; deleting 192 generated methods and fixing a guard that rejects half of all random
-Guids is.
+| `Guid` comparison | Mean | Allocated |
+| --- | ---: | ---: |
+| Generated, before PR #31 (`ToBigInteger`) | 37.0042 ns | 80 B |
+| Generated, after PR #31 (`CompareTo`) | 1.8627 ns | - |
+| Generic, `IComparable<Guid>` | 2.0711 ns | - |
+
+Fixing the ordering defect also removed the allocation, and with it the one measurable advantage the
+generic form had. The remaining case for the collapse is therefore **entirely about deleting 192
+methods**, not about speed.
 
 This does not remove generation altogether: `Conversion` genuinely needs per-type code, because the
 parse APIs differ per type, and the test data sources need per-type data.
