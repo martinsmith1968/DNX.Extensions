@@ -3,16 +3,20 @@
 Analysis of the source, tests, docs, and packaging. CI workflow action versions and dependabot
 configuration were already addressed separately and are not covered here.
 
-This file was last reconciled against the actual codebase on 2026-11-23. Several items from the
+This file was last reconciled against the actual codebase on 2026-12-28. Several items from the
 original analysis have since been resolved (see "Resolved" below); the open items are what remain.
 
 ## Open
 
 ### Low impact
 
-- `src/DNX.Extensions/Arrays/ArrayExtensions.cs:5` has `#pragma warning disable 1591` and ships
-  with zero XML docs on its public methods - the only file in `src/` that does this, invisible to
-  CI because `CS1591` is already suppressed project-wide (`DNX.Extensions.csproj:17`).
+- `ArrayExtensions.ShiftLeft` / `ShiftRight` do not validate `by`. A value above the array length,
+  or below zero, falls through to `Array.Copy` and surfaces as its exception, naming `length`,
+  `sourceIndex` or `sourceArray` rather than `by` - and the two methods do not even agree on the
+  type (`ShiftLeft(-1)` throws `ArgumentOutOfRangeException`, `ShiftRight(-1)` throws
+  `ArgumentException`). Every other array method in the file guards its arguments with `Guard`.
+  Documented as-is in the XML docs for now, rather than changed - tightening it would alter which
+  exception callers see.
 - The `BuildData.ps1` → `.template` → `*.generated.cs` pipeline (Convert/Maths/Guard built-in-type
   families, plus their test-data counterparts) generates files that each carry **every** type's
   dead `#if`/`#elif` branches, not just their own - adding a type means touching a shared template
@@ -32,6 +36,11 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ## Resolved
 
+- **`ArrayExtensions` shipped with no XML docs**, behind a file-level `#pragma warning disable 1591`
+  - the only file in `src/` that did this, and invisible to CI because `CS1591` is suppressed
+  project-wide. All five methods are now documented (including the `ArgumentNullException` that
+  `PadLeft` and `Reduce` throw, and the `by` behaviour noted under Open above) and the pragma is
+  gone.
 - **`Guard` compiled an `Expression<Func<T>>` on every call** just to recover a parameter name.
   Measured at ~104,000 ns and 4,351 B *per guard clause*
   (`tests/DNX.Extensions.Benchmarks/Validation/GuardBenchmarks.cs`) - the original note called this

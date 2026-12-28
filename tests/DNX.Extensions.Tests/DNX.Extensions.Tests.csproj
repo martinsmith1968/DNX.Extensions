@@ -14,7 +14,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- CS1591: missing XML comment for publicly visible type or member -->
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- DNXE001 / DNXE002: the tests have to keep exercising the deprecated Guard checks -->
+    <NoWarn>$(NoWarn);CS1591;DNXE001;DNXE002</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

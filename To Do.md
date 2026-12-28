@@ -38,15 +38,14 @@ where this shape was worked out first.
 - [x] The `Create GitHub Release` job is gone, along with `release_is_draft` / `release_is_prerelease` and the changelog builder that fed it. A package repo's release is the package; a GitHub Release alongside it was a second thing to keep in step for no gain
   - It predates this work rather than having been copied in - `5a6c6cf` was a fix to it - but it is still the wrong shape here
   - The `tag` job stays: a build of `main` still tags the commit `v<assembly version>`, and the `ProtectReleaseTags` ruleset still guards those tags
-  - [ ] Existing GitHub Releases from earlier builds are still on the repo - delete them, or leave them as a record of what shipped
+  - [x] Existing GitHub Releases from earlier builds have been deleted - verified 2026-12-28, the repo has no releases. The `v*` tags remain as the record of what shipped
   - Dropped `BRANCH_PREFIX_PUBLISH_CANDIDATE` (`beta/`) and `is_publish_candidate_branch` with it: `beta/**` was never in the workflow's `push` triggers, so that branch of the logic could never fire
   - Feature / task / spike branches and PRs still pack, and still upload the `.nupkg` as a build artifact, so a package can be inspected without publishing it
-- [ ] Branch detection uses `github.ref`, which on a `pull_request` event is `refs/pull/<n>/merge` rather than a `refs/heads/...` ref - so `is_release_candidate_branch` and `is_publish_candidate_branch` are always false on a PR build
+- [x] Branch detection uses `github.ref`, which on a `pull_request` event is `refs/pull/<n>/merge` rather than a `refs/heads/...` ref - so `is_release_candidate_branch` is always false on a PR build. **Decided 2026-12-28: leave it.** A PR does not need to publish - pushing to `rc/**` or `beta/**` is what produces the prerelease package, and the PR build still packs and uploads the `.nupkg` as an artifact. Publishing from both the branch push and the PR would only produce two packages for the same commit
   - Confirmed by PR #25's run, where the then-present `Create GitHub Release` job was skipped
-  - Consequence: a PR from `rc/**` or `beta/**` into `main` does not publish. That is arguably what we want, but it was not a decision - it fell out of the ref check
   - It also made the old nested `if $is_pull_request_build` inside the `rc/**` branch unreachable (it set `release_is_prerelease` for an rc PR); that dead block has been removed
-  - Fix, if PR builds should know their head branch: test `github.head_ref` on `pull_request` events and `github.ref` otherwise
-- [ ] Unlist `DNX.Extensions.3.0.26361.2551-beta` on NuGet (and any earlier `-beta` published from a PR) - NuGet has no true delete, only unlisting
+  - If PR builds ever do need to know their head branch, the fix is to test `github.head_ref` on `pull_request` events and `github.ref` otherwise
+- [x] Unlist `DNX.Extensions.3.0.26361.2551-beta` on NuGet (and the earlier `-beta` packages published from PRs) - **decided 2026-12-28: leave them listed.** Each is superseded by a real release package that sorts above it, and NuGet resolves a prerelease only when a consumer asks for one, so they do no harm. For the record, all seven are still `listed=true`: `2.26320.2291-beta`, `2.26324.2351-beta`, `2.26325.2401-beta`, `2.26325.2421-beta`, `2.26326.2451-beta`, `2.26332.2491-beta`, plus `3.0.26361.2551-beta`
 - [x] `dependency-report.yml`: weekly (Mondays, 07:00 UTC) `dotnet list package --deprecated` / `--vulnerable` / `--outdated` to the run summary
   - Covers what audit cannot: merely-outdated packages, and packages abandoned upstream
   - [x] Its first scheduled run (2026-12-28) failed, and would have failed every week the dependencies were clean. `grep` exits 1 when it selects no lines, which is what a clean section looks like once the boilerplate is filtered out; piping it straight into `body=$(...)` made that the step's exit code, and the step runs under `bash -e`, so the job died before reaching its own "Nothing to report" branch. `dotnet list` is now captured first and the `grep` is `|| true`, which keeps `-e` meaningful for an actual `dotnet list` failure. Verified by running the step's script locally under `bash -e`: exit 0, and the summary renders as intended
@@ -122,30 +121,79 @@ angle here, and nothing further coming that would change the calculus.
   | `IsBetween(() => n, 5, 10)` | 103,683 ns | 4,351 B |
   | `IsBetween(n, 5, 10)` | 0.60 ns | 0 B |
 
-  That is ~100 microseconds and ~4 KB per guard clause. Worth considering whether the expression
-  overloads should carry an explicit performance warning in their XML docs, not just in the docs page
+  That is ~100 microseconds and ~4 KB per guard clause
 - [x] `tests/DNX.Extensions.Benchmarks/Program.cs` now forwards `args` to BenchmarkDotNet, so a
   single class can be run locally (`-- --filter *GuardBenchmarks*`). CI passes no args, so its
   run-everything behaviour is unchanged. Note `dotnet run` forwards any option it does not
   recognise (e.g. `--nologo`) to the app, which BenchmarkDotNet then rejects
-- [ ] **Decision needed: do the overlapping checks stay hand-rolled, or forward to the BCL on
-  `net8.0+`?** Deliberately *not* done here. Forwarding `IsNotNull` / `IsNotNullOrEmpty` /
-  `IsNotNullOrWhitespace` / the four comparisons to the framework would make the same library throw
-  different exception *messages* depending on which TFM the consumer resolved, and would break the
-  existing message assertions. Keeping them hand-rolled buys one consistent wording across
-  `netstandard2.0`, `net8.0` and `net10.0`. `docs/Validation.md` instead points callers at the BCL
-  directly where it covers their case
-- [ ] Consider whether the 104-odd overlapping overloads should be `[Obsolete]` in v3.0, given the
-  BCL covers them for anyone not on `netstandard2.0`. Note the polarity trap if anyone migrates:
-  `Guard` names the *required* state and the BCL names the *failure* condition, so
-  `Guard.IsGreaterThan(x, min)` is `ThrowIfLessThanOrEqual(x, min)`, not `ThrowIfGreaterThan`
-- [ ] `Guid` comparisons are the one place `Guard` and the BCL genuinely disagree - `Guard` orders
-  through `ToBigInteger()` (a little-endian signed read of `Guid.ToByteArray()`, which can even go
-  negative), `IComparable<Guid>` uses `Guid.CompareTo`'s field ordering. Worth deciding whether
-  `Guard`'s ordering is actually the one anyone wants, or just the one that fell out of reusing
-  `Maths`
-- What `Guard` keeps that the BCL has no answer for: `IsBetween` (64 of the 192 generated methods),
-  `IsTrue` / `IsFalse`, `IsNotNullOrEmpty` over `IEnumerable<T>`, and `IsValidEnum` / `IsEnumOneOf`
+- [x] **Decided 2026-12-28: the overlapping checks stay hand-rolled; they do not forward to the BCL
+  on `net8.0+`.** Forwarding `IsNotNull` / `IsNotNullOrEmpty` / `IsNotNullOrWhitespace` / the four
+  comparisons to the framework would make the same library throw different exception *messages*
+  depending on which TFM the consumer resolved, and would break the existing message assertions.
+  Keeping them hand-rolled buys one consistent wording across `netstandard2.0`, `net8.0` and
+  `net10.0`. Callers are pointed at the BCL by the deprecation warning below, and by
+  `docs/Validation.md`, rather than by a silent change of behaviour underneath them
+- [x] The overlapping overloads are `[Obsolete]` in v3.0, in favour of the BCL. 189 methods in all:
+  the 9 null / empty / whitespace overloads as **DNXE001**, and 180 comparison overloads
+  (4 checks x 3 call shapes x 15 types) as **DNXE002**
+  - Every attribute is applied under `#if NET8_0_OR_GREATER`, so a `netstandard2.0` consumer - which
+    has no framework replacement for any of them - sees nothing. Verified against a scratch project
+    multi-targeting `netstandard2.0;net8.0;net10.0`: warnings on the two modern TFMs, silence on
+    `netstandard2.0`. **Nothing is being removed**, and the message says so
+  - Each group carries its own `DiagnosticId` (in the style of the BCL's own `SYSLIB*`), plus a
+    `UrlFormat` pointing at the matching section of `docs/Validation.md`, so a consumer can suppress
+    one group with `<NoWarn>DNXE001</NoWarn>` without blanket-suppressing `CS0618`. Message text and
+    ids live in `src/DNX.Extensions/Obsoletions.cs`
+  - The repo's own three projects `NoWarn` both ids: the library has to keep calling its own checks
+    (one source, and `netstandard2.0` is a target), the tests have to keep exercising them, and
+    `GuardBenchmarks` measures them on purpose
+  - The polarity trap is in the message text itself, not just the docs: "the BCL names the failure
+    condition where Guard names the required state". `Guard.IsGreaterThan(x, min)` maps to
+    `ThrowIfLessThanOrEqual(x, min)`, not `ThrowIfGreaterThan`
+  - `Guid` is carved out of DNXE002 (`#if NET8_0_OR_GREATER && !GuardBuiltInExtensionsGuid` in the
+    template) because the two orderings genuinely differ - see the open item below. `IsBetween`,
+    `IsTrue` / `IsFalse`, `IsNotNullOrEmpty` over `IEnumerable<T>` and the enum checks are not
+    deprecated at all, having no BCL equivalent
+  - `tests/DNX.Extensions.Tests/Validation/GuardObsoletionTests.cs` pins all of the above by
+    reflection, so a regeneration that drops the attributes fails the build rather than shipping
+- [ ] The expression overloads still carry no per-method performance warning in their XML docs. The
+  class-level `<remarks>` on `Guard` now says to prefer the value form and points at
+  `docs/Validation.md`, which has the measured numbers; whether each of the ~30 expression overloads
+  should repeat it is still open. Related: whether they should be `[Obsolete]` in their own right
+  (superseded by the value form on *every* TFM, not just `net8.0+`) - a separate question from the
+  BCL overlap, and a noisier one, since it would warn at every remaining expression-form call site
+- [ ] **`Guid` ordering - proposal: switch `Guard` and `Maths` to `Guid.CompareTo`.** Awaiting a
+  yes/no; nothing has been changed yet
+  - Today `Guard` and `Maths` order Guids through `ToBigInteger()`, a little-endian *signed* read of
+    `Guid.ToByteArray()`. `IComparable<Guid>` instead compares field by field, and treats the first
+    field as unsigned. The two differ in two ways that matter:
+
+    | Comparison | `ToBigInteger()` | `Guid.CompareTo` |
+    | --- | --- | --- |
+    | `00000005-...-000000000000` vs `00000000-...-000000000001` | second is larger (its set byte is the most significant) | first is larger (`_a` 5 > 0 decides it) |
+    | `ffffffff-ffff-ffff-ffff-ffffffffffff` vs `Guid.Empty` | smaller - it reads as -1 | larger - fields are compared unsigned |
+
+  - Why `Guid.CompareTo`: it is the ordering every other part of .NET already gives a Guid -
+    `OrderBy`, `Array.Sort`, `SortedSet<Guid>`, and the BCL's own
+    `ArgumentOutOfRangeException.ThrowIf*`. Matching it would also let `Guid` join DNXE002 instead of
+    being carved out of it, so Guard would have no check left that disagrees with the framework it
+    points callers at
+  - Scope of the change: the `#if MathsExtensionsGuid` / `#if GuardBuiltInExtensionsGuid` branches
+    only - `IsBetween` and `GetLowerBound` / `GetUpperBound` in `MathsExtensions.cs.template`, and the
+    four comparisons in `GuardBuiltInTypes.cs.template`. `val.CompareTo(min) > 0` and friends replace
+    `val.ToBigInteger() > min.ToBigInteger()`. `ToBigInteger()` / `ToGuid()` stay exactly as they are
+    - they are conversions, and round-trip correctly; they just stop being used as a comparator
+  - It is a breaking behavioural change, which is an argument for doing it in 3.0 rather than later
+  - The existing tests almost certainly do not notice, which is itself the point: both Guid test data
+    builders only use small positive values (`MathsGuidExtensionsTestsDataSource` maps 0-20 through
+    `ToGuid()`, `GeneratedGuardTests` varies only `bytes[15]`), and the two orderings agree on
+    exactly that range - verified. So the current ordering is not actually pinned by any test; it is
+    the one that fell out of reusing `Maths`. Any switch should land with tests that pin the chosen
+    ordering using the two divergent cases above
+- What `Guard` keeps that the BCL has no answer for: `IsBetween` (112 of the 304 generated methods -
+  7 overloads x 16 types), `IsTrue` / `IsFalse`, `IsNotNullOrEmpty` over `IEnumerable<T>`, and
+  `IsValidEnum` / `IsEnumOneOf`. Counted by reflection: `Guard` exposes 329 public static methods,
+  304 of them generated (112 `IsBetween` + 192 comparisons) and 25 hand-written
 
 ## NuGet signing
 

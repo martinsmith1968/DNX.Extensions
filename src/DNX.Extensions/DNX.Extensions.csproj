@@ -16,7 +16,12 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- CS1591: missing XML comment for publicly visible type or member -->
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!--
+      DNXE001 / DNXE002: this library's own deprecations (see Obsoletions.cs). The library keeps
+      calling its own Guard checks deliberately - one source has to compile for netstandard2.0,
+      which has no BCL replacement - so the warning is only meaningful to consumers.
+    -->
+    <NoWarn>$(NoWarn);CS1591;DNXE001;DNXE002</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup>

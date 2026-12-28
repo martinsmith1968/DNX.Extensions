@@ -12,6 +12,18 @@ namespace DNX.Extensions.Validation.BuiltInTypes;
 /// <summary>
 /// Guard Extensions.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Every check comes in a value form, which captures the argument name with
+/// <see cref="CallerArgumentExpressionAttribute"/>, and an expression form, which recovers it from an
+/// expression tree at run time. Prefer the value form - see <c>docs/Validation.md</c>.
+/// </para>
+/// <para>
+/// On <c>net8.0</c> and later, the checks the BCL now covers are deprecated in favour of it:
+/// the null / empty / whitespace checks as DNXE001, and the four comparisons as DNXE002.
+/// They stay in place for <c>netstandard2.0</c> consumers, which have no framework equivalent.
+/// </para>
+/// </remarks>
 public static partial class Guard
 {
     /// <summary>
@@ -101,6 +113,9 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentNullException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsNotNull, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsNotNull<T>(T val, [CallerArgumentExpression(nameof(val))] string paramName = null)
         where T : class
     {
@@ -118,6 +133,9 @@ public static partial class Guard
     /// </summary>
     /// <typeparam name="T">Any reference type</typeparam>
     /// <param name="exp">The linq expression of the argument to check</param>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsNotNull, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsNotNull<T>(Expression<Func<T>> exp)
         where T : class
     {
@@ -131,6 +149,9 @@ public static partial class Guard
     /// <param name="exp">The linq expression of the argument to check</param>
     /// <param name="val">value of argument in exp</param>
     /// <remarks>Use this if you are not happy that the expression exp will be invoked more than once by your method.</remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsNotNull, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsNotNull<T>(Expression<Func<T>> exp, T val)
         where T : class
     {
@@ -143,6 +164,9 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsNotNullOrEmpty, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsNotNullOrEmpty(string val, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
         if (string.IsNullOrEmpty(val))
@@ -157,6 +181,9 @@ public static partial class Guard
     /// Ensures the specified exp is not null or empty
     /// </summary>
     /// <param name="exp">The linq expression of the argument to check</param>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsNotNullOrEmpty, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsNotNullOrEmpty(Expression<Func<string>> exp)
     {
         IsNotNullOrEmpty(exp, exp.Compile().Invoke());
@@ -168,6 +195,9 @@ public static partial class Guard
     /// <param name="exp">The linq expression of the argument to check</param>
     /// <param name="val">value of argument in exp</param>
     /// <remarks>Use this if you are not happy that the expression exp will be invoked more than once by your method.</remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsNotNullOrEmpty, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsNotNullOrEmpty(Expression<Func<string>> exp, string val)
     {
         IsNotNullOrEmpty(val, ExpressionExtensions.GetMemberName(exp));
@@ -218,6 +248,9 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsNotNullOrWhitespace, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsNotNullOrWhitespace(string val, [CallerArgumentExpression(nameof(val))] string paramName = null)
     {
         if (string.IsNullOrWhiteSpace(val))
@@ -232,6 +265,9 @@ public static partial class Guard
     /// Ensures the specified exp is not null or whitespace
     /// </summary>
     /// <param name="exp">The linq expression of the argument to check</param>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsNotNullOrWhitespace, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsNotNullOrWhitespace(Expression<Func<string>> exp)
     {
         IsNotNullOrWhitespace(exp, exp.Compile().Invoke());
@@ -243,6 +279,9 @@ public static partial class Guard
     /// <param name="exp">The linq expression of the argument to check</param>
     /// <param name="val">value of argument in exp</param>
     /// <remarks>Use this if you are not happy that the expression exp will be invoked more than once by your method.</remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsNotNullOrWhitespace, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
     public static void IsNotNullOrWhitespace(Expression<Func<string>> exp, string val)
     {
         IsNotNullOrWhitespace(val, ExpressionExtensions.GetMemberName(exp));
