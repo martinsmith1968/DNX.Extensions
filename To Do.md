@@ -162,38 +162,63 @@ angle here, and nothing further coming that would change the calculus.
   should repeat it is still open. Related: whether they should be `[Obsolete]` in their own right
   (superseded by the value form on *every* TFM, not just `net8.0+`) - a separate question from the
   BCL overlap, and a noisier one, since it would warn at every remaining expression-form call site
-- [ ] **`Guid` ordering - proposal: switch `Guard` and `Maths` to `Guid.CompareTo`.** Awaiting a
-  yes/no; nothing has been changed yet
-  - Today `Guard` and `Maths` order Guids through `ToBigInteger()`, a little-endian *signed* read of
-    `Guid.ToByteArray()`. `IComparable<Guid>` instead compares field by field, and treats the first
-    field as unsigned. The two differ in two ways that matter:
-
-    | Comparison | `ToBigInteger()` | `Guid.CompareTo` |
-    | --- | --- | --- |
-    | `00000005-...-000000000000` vs `00000000-...-000000000001` | second is larger (its set byte is the most significant) | first is larger (`_a` 5 > 0 decides it) |
-    | `ffffffff-ffff-ffff-ffff-ffffffffffff` vs `Guid.Empty` | smaller - it reads as -1 | larger - fields are compared unsigned |
-
-  - Why `Guid.CompareTo`: it is the ordering every other part of .NET already gives a Guid -
-    `OrderBy`, `Array.Sort`, `SortedSet<Guid>`, and the BCL's own
-    `ArgumentOutOfRangeException.ThrowIf*`. Matching it would also let `Guid` join DNXE002 instead of
-    being carved out of it, so Guard would have no check left that disagrees with the framework it
-    points callers at
-  - Scope of the change: the `#if MathsExtensionsGuid` / `#if GuardBuiltInExtensionsGuid` branches
-    only - `IsBetween` and `GetLowerBound` / `GetUpperBound` in `MathsExtensions.cs.template`, and the
-    four comparisons in `GuardBuiltInTypes.cs.template`. `val.CompareTo(min) > 0` and friends replace
-    `val.ToBigInteger() > min.ToBigInteger()`. `ToBigInteger()` / `ToGuid()` stay exactly as they are
-    - they are conversions, and round-trip correctly; they just stop being used as a comparator
-  - It is a breaking behavioural change, which is an argument for doing it in 3.0 rather than later
-  - The existing tests almost certainly do not notice, which is itself the point: both Guid test data
-    builders only use small positive values (`MathsGuidExtensionsTestsDataSource` maps 0-20 through
-    `ToGuid()`, `GeneratedGuardTests` varies only `bytes[15]`), and the two orderings agree on
-    exactly that range - verified. So the current ordering is not actually pinned by any test; it is
-    the one that fell out of reusing `Maths`. Any switch should land with tests that pin the chosen
-    ordering using the two divergent cases above
+- [x] **`Guid` ordering: switched `Guard` and `Maths` to `Guid.CompareTo`** (PR #31). What started as
+  a question of taste turned out to be a defect
+  - `Guard.IsGreaterThan(Guid.Parse("ffffffff-ffff-ffff-ffff-fffffffffffe"), Guid.Empty)` **threw**,
+    although `OrderBy`, `Array.Sort`, `SortedSet<Guid>` and the BCL guard clauses all put that value
+    above `Guid.Empty`. `ToBigInteger()` reads `Guid.ToByteArray()` as a *signed* little-endian
+    integer, so a Guid whose final byte has its high bit set reads as negative. `Guid.NewGuid()`
+    fills that byte at random, so roughly half of all random Guids were rejected by these guards
+  - Found while benchmarking the generic comparison guard, not by reading the code: the benchmark
+    for the *passing* path threw on every iteration and BenchmarkDotNet reported `NA`
+  - Changed in the `#if MathsExtensionsGuid` / `#if GuardBuiltInExtensionsGuid` branches only.
+    `ToBigInteger()` / `ToGuid()` are untouched - they are conversions, they still round-trip, and
+    they are simply no longer used to order anything
+  - `Guid` comparisons now agree with the BCL, so the DNXE002 carve-out that excluded them is gone
+  - The generated per-type tests only exercised small positive values, where both orderings agree, so
+    they never pinned this either way and needed no changes. `GuardGuidOrderingTests` covers the
+    values that tell the two apart, including 500 `Guid.NewGuid()` values
 - What `Guard` keeps that the BCL has no answer for: `IsBetween` (112 of the 304 generated methods -
   7 overloads x 16 types), `IsTrue` / `IsFalse`, `IsNotNullOrEmpty` over `IEnumerable<T>`, and
   `IsValidEnum` / `IsEnumOneOf`. Counted by reflection: `Guard` exposes 329 public static methods,
   304 of them generated (112 `IsBetween` + 192 comparisons) and 25 hand-written
+
+## Code generation
+
+Full review in [docs/CodeGeneration.md](docs/CodeGeneration.md) (2026-12-28), including what the
+current pipeline gets right and must not lose.
+
+- [x] **Roslyn source generators: rejected.** The checked-in output is wanted, not tolerated - it is
+  what makes a public API change reviewable as a diff, over a surface where 304 of the 329 methods
+  on `Guard` are generated. Verified first that generator-emitted XML docs do reach the `.xml`
+  documentation file, so that was not the reason
+  - [ ] Abandon `feature/converters-source-generation` - delete the branch and its worktree
+- [x] **T4: rejected.** `dotnet-t4` 3.0.0 would solve the old Visual-Studio-hosted problems, but
+  once the items below are done it buys nothing the current engine does not, beyond editor support -
+  which the last item delivers without a new dialect or dependency
+- [ ] **Generate less.** One generic method constrained to `IComparable<T>` replaces the 192
+  generated `Guard` comparison methods, and the same applies to the `Maths` `IsBetween` /
+  `GetLowerBound` / `GetUpperBound` family. Verified to compile for all 16 types on all three target
+  frameworks. The `Guid` ordering change it depended on has already landed separately (PR #31), so
+  this is now purely about deleting 192 methods
+  - [x] Benchmarked against the generated versions
+    (`tests/DNX.Extensions.Benchmarks/Validation/GuardComparisonBenchmarks.cs`): no measurable cost
+    either way. `int`, `DateTime` and `decimal` all sit at or below BenchmarkDotNet's resolution, and
+    two runs of the same code disagreed on which form was faster. `Guid` was the one clear win -
+    37.0 ns and 80 B against 2.3 ns and none - but PR #31 has since given the generated code the same
+    `CompareTo` comparison, so that gap has gone. **There is no performance argument either way now**
+  - [x] The `Guid` defect this turned up is fixed and merged - see the `Guid` ordering item above
+- [ ] **Snippet values** for small per-type differences: move `val > min` /
+  `val.ToBigInteger() > min.ToBigInteger()` out of an `#if` and into a `CompareAs` value in
+  `BuildData.ps1`. Needs no change to `BuildAll.ps1` at all
+- [ ] **Generation-time conditionals** for large per-type blocks (the test data sources): have
+  `BuildAll.ps1` evaluate `#if` / `#elif` / `#else` itself and emit only the matching branch, so the
+  dead branches never reach the generated file. Templates keep their current shape
+  - Sequenced deliberately (2026-12-28): this is its own piece of work, to be picked up *after* the
+    snippet change above. It is the only item here that changes `BuildAll.ps1` itself
+- [ ] **Templates as valid C#** for syntax highlighting: `*.Template.cs` excluded with
+  `<Compile Remove>`, and placeholders expressed as C# identifiers resolved by a `using` alias
+  instead of `#Tag#` markers that break the parser
 
 ## NuGet signing
 
