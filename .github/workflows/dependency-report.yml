@@ -47,15 +47,24 @@ jobs:
     # Each report goes to the run summary. The per-project "has no ..." lines and the nuget sources
     # preamble are dropped, so a clean section reads "Nothing to report" rather than listing every
     # project in the solution.
+    #
+    # The two commands are deliberately kept apart. The step runs under `bash -e`, so a
+    # `dotnet list` that fails still fails the step - but `grep` exits 1 when it selects no
+    # lines, which is exactly what a clean report looks like once the boilerplate has been
+    # filtered out. Piping straight into the assignment made that exit code the step's own, so
+    # the job failed whenever there was nothing to report, and the "Nothing to report" branch
+    # below could never be reached.
     - name: Report
       run: |
         report() {
           local heading="${1}"
-          local body
+          local raw body
 
           shift
-          body=$(dotnet list "${{ env.PRODUCT_NAME }}.sln" package "$@" --no-restore \
-            | grep -vE 'has no .*packages|has no updates|following sources were used|^ +(https?|[A-Za-z]:)|^$')
+          raw=$(dotnet list "${{ env.PRODUCT_NAME }}.sln" package "$@" --no-restore)
+          body=$(printf '%s\n' "${raw}" \
+            | grep -vE 'has no .*packages|has no updates|following sources were used|^ +(https?|[A-Za-z]:)|^$' \
+            || true)
 
           echo "## ${heading}" >> $GITHUB_STEP_SUMMARY
 
