@@ -19,17 +19,52 @@ Extension methods and helpers for working with `DateTime` values.
 | MaxOf (static) | `params DateTime[]` values | Returns the latest of the supplied dates, or `DateTime.MaxValue` if none are supplied |
 | GetMonthsSpan | `DateTime` other | Returns the (inclusive) number of calendar months between this date and `other`, regardless of which one is earlier |
 | GetQuarter | | Returns the calendar quarter (1-4) that the date's month falls in |
-| SetYear | year | Returns a new `DateTime` with the year changed, keeping month/day/time-of-day/`Kind` the same |
-| SetMonth | month, maintainYear (default `true`), maintainDay (default `true`) | Returns a new `DateTime` with the month changed. When `maintainDay` is `true` (the default), the day is **clamped** to the last valid day of the target month rather than rolling over into the next month. `maintainYear` has no distinct effect - a month-only change can never alter the year on its own; the parameter exists purely for signature symmetry with `SetDay` |
-| SetDay | day, maintainYear (default `true`), maintainMonth (default `true`) | Returns a new `DateTime` with the day changed. When `maintainMonth` is `true` (the default), the day is **clamped** to the last valid day of the current month rather than rolling into the next month. When `maintainMonth` is `false`, `day` is instead treated as a day-of-month offset and is allowed to roll into adjacent months (and, unless `maintainYear` is also `false`, the year is then forced back to the original) |
+| SetYear | year, dayOverflow (default `Constrain`) | Returns a new `DateTime` with the year changed, keeping month/day/time-of-day/`Kind` the same. Only 29 February can overflow, moving into a non-leap year |
+| SetMonth | month, dayOverflow (default `Constrain`) | Returns a new `DateTime` with the month changed, keeping year/day/time-of-day/`Kind` the same. Overflows when the resulting month is shorter than the current day |
+| SetDay | day, dayOverflow (default `Constrain`) | Returns a new `DateTime` with the day changed, keeping month/year/time-of-day/`Kind` the same. Overflows when the month has fewer days than requested. Reducing the day can never overflow |
 | ResetHours / ResetMinutes / ResetSeconds / ResetMilliseconds | | Returns a new `DateTime` with that one component zeroed out, leaving everything else unchanged |
 | SetHours / SetMinutes / SetSeconds | hours / minutes / seconds | Resets that component to zero, then adds the supplied value - equivalent to replacing it outright under normal (non-rollover) values |
 | SetMilliseconds | milliseconds (`double`) | Resets the milliseconds to zero, then adds the supplied value. A `DateTime`'s precision means this is only meaningful for values up to 999 |
 
-`SetMonth` and `SetDay` both clamp rather than roll over when the target month is shorter than
-the requested day - e.g. `new DateTime(2023, 3, 31).SetMonth(2)` lands on 28 February 2023, not
-1 March. This is a common gotcha if you're expecting `DateTime.AddMonths`-style rollover
-behaviour.
+### Day overflow
+
+`SetYear`, `SetMonth` and `SetDay` all have to answer the same question: what should happen when the
+day being asked for does not exist in the month the change lands in - 31 April, or 29 February in a
+non-leap year? `DayOverflowType` is how you answer it, and it is the last parameter of all three.
+
+| Value | Behaviour |
+| --- | --- |
+| `Constrain` | Clamp to the last day of the resulting month, keeping the result inside it. **The default** |
+| `OverflowFull` | Roll into the following month by however many days fell outside the resulting month |
+| `OverflowMinimal` | Roll into the following month by as few days as possible, landing on its first day |
+
+Taking 31 March 2026 into February, which has 28 days that year - an overshoot of three days:
+
+| Call | Result |
+| --- | --- |
+| `.SetMonth(2)` | `2026-02-28` |
+| `.SetMonth(2, DayOverflowType.Constrain)` | `2026-02-28` |
+| `.SetMonth(2, DayOverflowType.OverflowFull)` | `2026-03-03` |
+| `.SetMonth(2, DayOverflowType.OverflowMinimal)` | `2026-03-01` |
+
+Four things are worth knowing before choosing:
+
+1. **It only applies when the day does not fit.** `31 March` set to May lands on `31 May` under every
+   policy, because May has 31 days. Most calls never touch the overflow path at all.
+2. **`OverflowFull` and `OverflowMinimal` agree whenever the overshoot is one day**, which is the
+   common case - month lengths differ by one far more often than by three. `31 April` becomes
+   `1 May` either way. They part company only on bigger overshoots, like February.
+3. **Overflow always rolls *forward*, whichever way the adjustment goes.** Reducing the month can
+   therefore hand back a date in the month you started from: `31 March` set to February with
+   `OverflowFull` gives `3 March`, and `31 July` set to June gives `1 July`. If the resulting month
+   matters more than the day, use `Constrain` - it is the only policy that guarantees the month you
+   asked for.
+4. **Only 29 February can overflow a year change**, since every other day-of-month exists in every
+   year. `SetYear` is therefore unaffected by the policy except for that one date.
+
+Out-of-range arguments are rejected by `DateTime` itself and throw `ArgumentOutOfRangeException` -
+a day below 1, a month outside 1-12, a year outside the calendar, or an overflow that would run past
+`DateTime.MaxValue`.
 
 Examples:
 
@@ -53,13 +88,24 @@ var span = new DateTime(2000, 1, 1).GetMonthsSpan(new DateTime(2000, 12, 31)); /
 // GetQuarter
 var quarter = new DateTime(2023, 8, 1).GetQuarter(); // 3
 
-// SetMonth clamps rather than rolling over
-var result = new DateTime(2023, 3, 31).SetMonth(2);
-// result = 2023-02-28 (not 2023-03-01/02)
+// SetMonth constrains by default, rather than rolling over
+var result = new DateTime(2026, 3, 31).SetMonth(2);
+// result = 2026-02-28
 
-// SetDay clamps when maintainMonth is true (the default)
-var clamped = new DateTime(2023, 4, 15).SetDay(31);
-// clamped = 2023-04-30 (April only has 30 days)
+// ... or roll over, by the full overshoot or by a single day
+var full = new DateTime(2026, 3, 31).SetMonth(2, DayOverflowType.OverflowFull);
+// full = 2026-03-03 - three days past the 28th, so back into March
+
+var minimal = new DateTime(2026, 3, 31).SetMonth(2, DayOverflowType.OverflowMinimal);
+// minimal = 2026-03-01 - the first day of the following month, whatever the overshoot
+
+// SetDay constrains to the length of the month it is already in
+var clamped = new DateTime(2026, 4, 15).SetDay(31);
+// clamped = 2026-04-30 - April only has 30 days
+
+// Only 29 February can overflow a year change
+var leap = new DateTime(2024, 2, 29).SetYear(2025);
+// leap = 2025-02-28
 
 // ResetHours / SetHours
 var dateTime = new DateTime(2023, 5, 15, 8, 30, 0);

@@ -140,71 +140,72 @@ public static class DateTimeExtensions
     }
 
     /// <summary>
-    /// Sets the year.
+    /// Sets the year, keeping every other part of the date and time.
     /// </summary>
     /// <param name="dateTime">The date time.</param>
     /// <param name="year">The year.</param>
-    /// <returns></returns>
-    public static DateTime SetYear(this DateTime dateTime, int year)
+    /// <param name="dayOverflow">What to do if the day does not exist in the resulting month - 29 February moving to a non-leap year.</param>
+    /// <returns>A <see cref="DateTime"/> in the requested year.</returns>
+    public static DateTime SetYear(this DateTime dateTime, int year, DayOverflowType dayOverflow = DayOverflowType.Constrain)
     {
         return dateTime.Year == year
             ? dateTime
-            : dateTime.AddYears(year - dateTime.Year);
+            : Rebuild(dateTime, year, dateTime.Month, dateTime.Day, dayOverflow);
     }
 
     /// <summary>
-    /// Sets the month.
+    /// Sets the month, keeping every other part of the date and time.
     /// </summary>
     /// <param name="dateTime">The date time.</param>
     /// <param name="month">The month.</param>
-    /// <param name="maintainYear">if set to <c>true</c> [maintain year].</param>
-    /// <param name="maintainDay">if set to <c>true</c> [maintain day].</param>
-    /// <returns></returns>
-    public static DateTime SetMonth(this DateTime dateTime, int month, bool maintainYear = true, bool maintainDay = true)
+    /// <param name="dayOverflow">What to do if the day does not exist in the resulting month - the 31st moving to a 30 day month.</param>
+    /// <returns>A <see cref="DateTime"/> in the requested month.</returns>
+    public static DateTime SetMonth(this DateTime dateTime, int month, DayOverflowType dayOverflow = DayOverflowType.Constrain)
     {
-        if (dateTime.Month == month)
-            return dateTime;
-
-        // A month-only change can never alter the year on its own, so maintainYear has no
-        // distinct effect here - it's accepted purely for signature symmetry with SetDay.
-        var year = dateTime.Year;
-        var day = maintainDay
-            ? Math.Min(dateTime.Day, DateTime.DaysInMonth(year, month))
-            : 1;
-
-        return new DateTime(year, month, day, dateTime.Hour, dateTime.Minute, dateTime.Second, dateTime.Millisecond, dateTime.Kind);
+        return dateTime.Month == month
+            ? dateTime
+            : Rebuild(dateTime, dateTime.Year, month, dateTime.Day, dayOverflow);
     }
 
     /// <summary>
-    /// Sets the day.
+    /// Sets the day of the month, keeping every other part of the date and time.
     /// </summary>
     /// <param name="dateTime">The date time.</param>
-    /// <param name="day">The day.</param>
-    /// <param name="maintainYear">if set to <c>true</c> [maintain year].</param>
-    /// <param name="maintainMonth">if set to <c>true</c> [maintain month].</param>
-    /// <returns></returns>
-    public static DateTime SetDay(this DateTime dateTime, int day, bool maintainYear = true, bool maintainMonth = true)
+    /// <param name="day">The day of the month.</param>
+    /// <param name="dayOverflow">What to do if the month does not have that many days - the 31st of April.</param>
+    /// <returns>A <see cref="DateTime"/> on the requested day.</returns>
+    public static DateTime SetDay(this DateTime dateTime, int day, DayOverflowType dayOverflow = DayOverflowType.Constrain)
     {
-        if (dateTime.Day == day)
-            return dateTime;
+        return dateTime.Day == day
+            ? dateTime
+            : Rebuild(dateTime, dateTime.Year, dateTime.Month, day, dayOverflow);
+    }
 
-        if (maintainMonth)
+    /// <summary>
+    /// Builds a <see cref="DateTime"/> from the parts, applying <paramref name="dayOverflow"/> if
+    /// <paramref name="day"/> is beyond the end of the resulting month.
+    /// </summary>
+    /// <remarks>
+    /// The time of day and the <see cref="DateTime.Kind"/> are carried over untouched. A day that
+    /// fits needs no policy, so all three options agree on it.
+    /// </remarks>
+    private static DateTime Rebuild(DateTime dateTime, int year, int month, int day, DayOverflowType dayOverflow)
+    {
+        var daysInMonth = DateTime.DaysInMonth(year, month);
+
+        if (day <= daysInMonth)
         {
-            // Clamp rather than roll over - e.g. SetDay(31) on an April date lands on April 30,
-            // not May 1.
-            var clampedDay = Math.Min(day, DateTime.DaysInMonth(dateTime.Year, dateTime.Month));
-
-            return new DateTime(dateTime.Year, dateTime.Month, clampedDay, dateTime.Hour, dateTime.Minute, dateTime.Second, dateTime.Millisecond, dateTime.Kind);
+            return new DateTime(year, month, day, dateTime.Hour, dateTime.Minute, dateTime.Second, dateTime.Millisecond, dateTime.Kind);
         }
 
-        // Not maintaining the month: treat "day" as a day-of-month offset allowed to roll into
-        // adjacent months/years.
-        var year = dateTime.Year;
-        var result = dateTime.AddDays(day - dateTime.Day);
+        var lastDayOfMonth = new DateTime(year, month, daysInMonth, dateTime.Hour, dateTime.Minute, dateTime.Second, dateTime.Millisecond, dateTime.Kind);
 
-        return maintainYear
-            ? result.SetYear(year)
-            : result;
+        return dayOverflow switch
+        {
+            DayOverflowType.OverflowFull => lastDayOfMonth.AddDays(day - daysInMonth),
+            DayOverflowType.OverflowMinimal => lastDayOfMonth.AddDays(1),
+            _ => lastDayOfMonth,
+        };
     }
 
     /// <summary>
