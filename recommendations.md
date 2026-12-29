@@ -32,6 +32,12 @@ original analysis have since been resolved (see "Resolved" below); the open item
   A bigger, cross-cutting change - not a quick win.
 - `BuildAll.ps1` has unexplained fixed `Start-Sleep` calls and bare-string `throw`s
   (`BuildAll.ps1:70,84,88,99,111`).
+- Two tests assert that something has *not* happened after a fixed wait, so on a slow runner they
+  pass without exercising the behaviour at all - `ProducerConsumerQueueTests.cs:242`
+  (`Thread.Sleep(50)` then `processed.IsSet.ShouldBeFalse()`) and `TaskExtensionsTests.cs:123`
+  (`await Task.Delay(50)` then `caught.ShouldBeNull()`). Neither can fail spuriously, so this is
+  about coverage rather than flakiness; fixing means asserting something positive about the
+  deferral instead of the absence of an effect.
 - `MutexManager` (`src/DNX.Extensions/Threading/Mutexes/MutexManager.cs`) has no dedicated test
   file of its own - it's exercised via `tests/DNX.Extensions.Tests/Threading/MutexTests.cs`
   instead (`Acquire`, `AcquireNoWait`, `CanAcquire` are all covered there). Cosmetic at most; not

@@ -38,7 +38,11 @@ public class NamedInstanceTests
         result[$"{instanceName}.{nameof(Person.DateOfBirth)}"].ShouldBe(person.DateOfBirth);
         result[$"{instanceName}.{nameof(Person.AgeInYears)}"].ShouldBe(person.AgeInYears);
         result[$"{instanceName}.{nameof(Person.YearOfBirth)}"].ShouldBe(person.YearOfBirth);
-        result[$"{instanceName}.{nameof(Person.Number)}"].ShouldNotBe(0);
+        // Person.Number is static and computed, and what matters here is that ToDictionary picks it
+        // up at all - AsDictionary does not include statics. Asserting a non-zero value made this
+        // flaky: Number is DateTime.UtcNow.Millisecond, and clock granularity means only 88 of the
+        // 1000 values are reachable, so it is zero in a little over 1% of runs.
+        result[$"{instanceName}.{nameof(Person.Number)}"].ShouldBeOfType<int>();
     }
 
     [Fact]
