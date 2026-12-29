@@ -1,7 +1,7 @@
-$Tag_Prefix = "#"
-$Tag_Suffix = "#"
+$Tag_Prefix = "__"
+$Tag_Suffix = "__"
 
-$output_filename_template = "Maths#Name#ExtensionsTests.generated.cs"
+$output_filename_template = "Maths__Name__ExtensionsTests.generated.cs"
 
 $build_data = @{
     "DateTime" = @{ "Name" = "DateTime"; "Type" = "DateTime" }

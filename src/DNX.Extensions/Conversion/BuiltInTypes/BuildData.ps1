@@ -1,7 +1,7 @@
-$Tag_Prefix = "#"
-$Tag_Suffix = "#"
+$Tag_Prefix = "__"
+$Tag_Suffix = "__"
 
-$output_filename_template = "Convert#Name#Extensions.generated.cs"
+$output_filename_template = "Convert__Name__Extensions.generated.cs"
 
 $build_data = @{
     "Bool" = @{ "Name" = "Bool"; "Type" = "bool" }

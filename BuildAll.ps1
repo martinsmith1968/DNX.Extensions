@@ -21,6 +21,29 @@ function Update-TagsInText{
 }
 
 #----------------------------------------------------------------------------
+# Remove-TemplateOnlyBlocks
+#
+# Strip the "template-only" blocks from generated output.
+#
+# A template is a valid C# file so that an editor can highlight and resolve it, which means its
+# placeholders have to resolve to something while editing. The aliases that arrange that are wrapped
+# in a template-only block and removed on the way out - after substitution they would read
+# "using int = System.Int32;", which is not valid C#.
+#----------------------------------------------------------------------------
+function Remove-TemplateOnlyBlocks {
+    param(
+        [string]$Text
+    )
+
+    return [regex]::Replace(
+        $Text,
+        "(?ms)^[ 	]*//[ 	]*<template-only>.*?//[ 	]*</template-only>[ 	]*?
+",
+        ""
+        )
+}
+
+#----------------------------------------------------------------------------
 # Write-HostBanner
 #
 # Write a head banner to the console with a given text.
@@ -41,7 +64,7 @@ function Write-HostBanner {
 #----------------------------------------------------------------------------
 
 $verbose           = $True
-$template_wildcard = "*.template"
+$template_wildcard = "*.Template.cs"
 $data_filename     = "BuildData.ps1"
 
 Set-Location -Path $PSScriptRoot
@@ -102,10 +125,11 @@ foreach ($template in $templates) {
   Write-Host "-- Generating $($build_data.Count) files"
   foreach($definition in $build_data.GetEnumerator())
   {
-    $output_filename = Update-TagsInText -Text $output_filename_template -Tags $definition.Value
+      $output_filename = Update-TagsInText -Text $output_filename_template -Tags $definition.Value -Prefix $Tag_Prefix -Suffix $Tag_Suffix
 
     Write-Host "-- Building: $($definition.Key) -> ${output_filename}"
     $output_content = Update-TagsInText -Text $template_content -Tags $definition.Value -Prefix $Tag_Prefix -Suffix $Tag_Suffix
+    $output_content = Remove-TemplateOnlyBlocks -Text $output_content
     $output_path = Join-Path $template.DirectoryName $output_filename
     [System.IO.File]::WriteAllText($output_path, $output_content, [System.Text.UTF8Encoding]::new($false))
     Start-Sleep -Milliseconds $sleep_time
