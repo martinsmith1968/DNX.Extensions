@@ -38,14 +38,23 @@ non-leap year? `DayOverflowType` is how you answer it, and it is the last parame
 | `OverflowFull` | Roll into the following month by however many days fell outside the resulting month |
 | `OverflowMinimal` | Roll into the following month by as few days as possible, landing on its first day |
 
-Taking 31 March 2026 into February, which has 28 days that year - an overshoot of three days:
+Side by side, across the cases that matter. Overshoot is how far past the end of the resulting
+month the requested day falls; where it is zero the day fits and all three agree.
 
-| Call | Result |
-| --- | --- |
-| `.SetMonth(2)` | `2026-02-28` |
-| `.SetMonth(2, DayOverflowType.Constrain)` | `2026-02-28` |
-| `.SetMonth(2, DayOverflowType.OverflowFull)` | `2026-03-03` |
-| `.SetMonth(2, DayOverflowType.OverflowMinimal)` | `2026-03-01` |
+| Call | Overshoot | `Constrain` | `OverflowFull` | `OverflowMinimal` |
+| --- | ---: | --- | --- | --- |
+| `2026-03-31.SetMonth(2)` | 3 | `2026-02-28` | `2026-03-03` | `2026-03-01` |
+| `2026-07-31.SetMonth(6)` | 1 | `2026-06-30` | `2026-07-01` | `2026-07-01` |
+| `2026-03-31.SetMonth(5)` | 0 | `2026-05-31` | `2026-05-31` | `2026-05-31` |
+| `2026-04-15.SetDay(31)` | 1 | `2026-04-30` | `2026-05-01` | `2026-05-01` |
+| `2026-04-15.SetDay(35)` | 5 | `2026-04-30` | `2026-05-05` | `2026-05-01` |
+| `2026-04-15.SetDay(1)` | 0 | `2026-04-01` | `2026-04-01` | `2026-04-01` |
+| `2026-12-31.SetDay(40)` | 9 | `2026-12-31` | `2027-01-09` | `2027-01-01` |
+| `2024-02-29.SetYear(2025)` | 1 | `2025-02-28` | `2025-03-01` | `2025-03-01` |
+| `2024-02-29.SetYear(2028)` | 0 | `2028-02-29` | `2028-02-29` | `2028-02-29` |
+
+Every row there is a test case in `DateTimeExtensionsDayOverflowTests`, which states all three
+results for each scenario for the same reason this table does.
 
 Four things are worth knowing before choosing:
 

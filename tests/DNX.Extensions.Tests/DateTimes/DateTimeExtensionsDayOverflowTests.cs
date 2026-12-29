@@ -10,9 +10,10 @@ namespace DNX.Extensions.Tests.DateTimes;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The policy only applies when the requested day falls beyond the end of the resulting month. Every
-/// case below states the overshoot it exercises, and cases that fit are included deliberately, to
-/// show that all three policies agree on them.
+/// Each case states the source date, the value being set, and what <em>all three</em> policies
+/// return for it, so the options can be compared side by side and no case can describe one policy
+/// without describing the others. Cases where the day fits are included deliberately, to show that
+/// the policies agree whenever the overflow path is not reached - which is most calls.
 /// </para>
 /// <para>
 /// Overflow always rolls <em>forward</em> in the calendar, whichever direction the adjustment itself
@@ -32,47 +33,46 @@ public class DateTimeExtensionsDayOverflowTests
     private static readonly DateTime December31 = new(2026, 12, 31, 23, 59, 59, 999, DateTimeKind.Utc);
     private static readonly DateTime LeapDay = new(2024, 02, 29, 12, 00, 00, 000, DateTimeKind.Utc);
 
+    private static DateTime At(int year, int month, int day, DateTime timeFrom) =>
+        new(year, month, day, timeFrom.Hour, timeFrom.Minute, timeFrom.Second, timeFrom.Millisecond, timeFrom.Kind);
+
     public class SetDay_Tests : DateTimeExtensionsDayOverflowTests
     {
-        public static TheoryData<DateTime, int, DayOverflowType, DateTime> Data() => new()
+        /// <summary>Source, day requested, then the result under Constrain, OverflowFull and OverflowMinimal.</summary>
+        public static TheoryData<DateTime, int, DateTime, DateTime, DateTime> Data() => new()
         {
-            // --- increasing the day, and it fits: no policy applies ---
-            { April15, 20, DayOverflowType.Constrain,       new DateTime(2026, 04, 20, 09, 05, 00) },
-            { April15, 20, DayOverflowType.OverflowFull,    new DateTime(2026, 04, 20, 09, 05, 00) },
-            { April15, 20, DayOverflowType.OverflowMinimal, new DateTime(2026, 04, 20, 09, 05, 00) },
+            // --- increasing the day, and it fits: every policy agrees ---
+            { April15, 20, At(2026, 04, 20, April15), At(2026, 04, 20, April15), At(2026, 04, 20, April15) },
+            { April15, 30, At(2026, 04, 30, April15), At(2026, 04, 30, April15), At(2026, 04, 30, April15) },
 
-            // --- one day past the end of April, which has 30 ---
-            { April15, 31, DayOverflowType.Constrain,       new DateTime(2026, 04, 30, 09, 05, 00) },
-            { April15, 31, DayOverflowType.OverflowFull,    new DateTime(2026, 05, 01, 09, 05, 00) },
-            { April15, 31, DayOverflowType.OverflowMinimal, new DateTime(2026, 05, 01, 09, 05, 00) },
+            // --- one day past the end of April, which has 30: Full and Minimal coincide ---
+            { April15, 31, At(2026, 04, 30, April15), At(2026, 05, 01, April15), At(2026, 05, 01, April15) },
 
-            // --- five past the end: Full and Minimal finally differ ---
-            { April15, 35, DayOverflowType.Constrain,       new DateTime(2026, 04, 30, 09, 05, 00) },
-            { April15, 35, DayOverflowType.OverflowFull,    new DateTime(2026, 05, 05, 09, 05, 00) },
-            { April15, 35, DayOverflowType.OverflowMinimal, new DateTime(2026, 05, 01, 09, 05, 00) },
+            // --- five days past: Full and Minimal finally differ ---
+            { April15, 35, At(2026, 04, 30, April15), At(2026, 05, 05, April15), At(2026, 05, 01, April15) },
 
             // --- decreasing the day: always fits, so the policy is irrelevant ---
-            { April15, 01, DayOverflowType.Constrain,       new DateTime(2026, 04, 01, 09, 05, 00) },
-            { April15, 01, DayOverflowType.OverflowFull,    new DateTime(2026, 04, 01, 09, 05, 00) },
-            { April15, 01, DayOverflowType.OverflowMinimal, new DateTime(2026, 04, 01, 09, 05, 00) },
-            { March31, 05, DayOverflowType.OverflowFull,    new DateTime(2026, 03, 05, 14, 30, 45, 123) },
+            { April15, 01, At(2026, 04, 01, April15), At(2026, 04, 01, April15), At(2026, 04, 01, April15) },
+            { March31, 05, At(2026, 03, 05, March31), At(2026, 03, 05, March31), At(2026, 03, 05, March31) },
 
             // --- rolling across the year end ---
-            { December31, 32, DayOverflowType.Constrain,       new DateTime(2026, 12, 31, 23, 59, 59, 999) },
-            { December31, 32, DayOverflowType.OverflowFull,    new DateTime(2027, 01, 01, 23, 59, 59, 999) },
-            { December31, 32, DayOverflowType.OverflowMinimal, new DateTime(2027, 01, 01, 23, 59, 59, 999) },
-            { December31, 40, DayOverflowType.OverflowFull,    new DateTime(2027, 01, 09, 23, 59, 59, 999) },
-            { December31, 40, DayOverflowType.OverflowMinimal, new DateTime(2027, 01, 01, 23, 59, 59, 999) },
+            { December31, 32, At(2026, 12, 31, December31), At(2027, 01, 01, December31), At(2027, 01, 01, December31) },
+            { December31, 40, At(2026, 12, 31, December31), At(2027, 01, 09, December31), At(2027, 01, 01, December31) },
+
+            // --- out of a leap February, which has 29 ---
+            { LeapDay, 30, At(2024, 02, 29, LeapDay), At(2024, 03, 01, LeapDay), At(2024, 03, 01, LeapDay) },
+            { LeapDay, 31, At(2024, 02, 29, LeapDay), At(2024, 03, 02, LeapDay), At(2024, 03, 01, LeapDay) },
         };
 
         [Theory]
         [MemberData(nameof(Data))]
-        public void SetDay_applies_the_requested_policy(DateTime dateTime, int day, DayOverflowType dayOverflow, DateTime expected)
+        public void SetDay_under_each_policy(DateTime dateTime, int day, DateTime constrain, DateTime overflowFull, DateTime overflowMinimal)
         {
-            var result = dateTime.SetDay(day, dayOverflow);
+            dateTime.SetDay(day, DayOverflowType.Constrain).ShouldBe(constrain, "Constrain");
+            dateTime.SetDay(day, DayOverflowType.OverflowFull).ShouldBe(overflowFull, "OverflowFull");
+            dateTime.SetDay(day, DayOverflowType.OverflowMinimal).ShouldBe(overflowMinimal, "OverflowMinimal");
 
-            result.ShouldBe(expected);
-            result.Kind.ShouldBe(dateTime.Kind);
+            dateTime.SetDay(day).ShouldBe(constrain, "Constrain is the default");
         }
 
         [Theory]
@@ -96,47 +96,41 @@ public class DateTimeExtensionsDayOverflowTests
 
     public class SetMonth_Tests : DateTimeExtensionsDayOverflowTests
     {
-        public static TheoryData<DateTime, int, DayOverflowType, DateTime> Data() => new()
+        /// <summary>Source, month requested, then the result under Constrain, OverflowFull and OverflowMinimal.</summary>
+        public static TheoryData<DateTime, int, DateTime, DateTime, DateTime> Data() => new()
         {
-            // --- decreasing the month, and the 31st does not exist in February ---
-            { March31, 02, DayOverflowType.Constrain,       new DateTime(2026, 02, 28, 14, 30, 45, 123) },
-            { March31, 02, DayOverflowType.OverflowFull,    new DateTime(2026, 03, 03, 14, 30, 45, 123) },
-            { March31, 02, DayOverflowType.OverflowMinimal, new DateTime(2026, 03, 01, 14, 30, 45, 123) },
+            // --- decreasing the month, and the 31st does not exist in February: overshoot of three ---
+            { March31, 02, At(2026, 02, 28, March31), At(2026, 03, 03, March31), At(2026, 03, 01, March31) },
+            { July31, 02, At(2026, 02, 28, July31), At(2026, 03, 03, July31), At(2026, 03, 01, July31) },
 
-            // --- decreasing the month into a 30 day month ---
-            { July31, 06, DayOverflowType.Constrain,       new DateTime(2026, 06, 30, 08, 00, 00) },
-            { July31, 06, DayOverflowType.OverflowFull,    new DateTime(2026, 07, 01, 08, 00, 00) },
-            { July31, 06, DayOverflowType.OverflowMinimal, new DateTime(2026, 07, 01, 08, 00, 00) },
+            // --- decreasing the month into a 30 day month: overshoot of one ---
+            { July31, 06, At(2026, 06, 30, July31), At(2026, 07, 01, July31), At(2026, 07, 01, July31) },
+            { December31, 11, At(2026, 11, 30, December31), At(2026, 12, 01, December31), At(2026, 12, 01, December31) },
 
             // --- increasing the month into a 30 day month ---
-            { March31, 04, DayOverflowType.Constrain,       new DateTime(2026, 04, 30, 14, 30, 45, 123) },
-            { March31, 04, DayOverflowType.OverflowFull,    new DateTime(2026, 05, 01, 14, 30, 45, 123) },
-            { March31, 04, DayOverflowType.OverflowMinimal, new DateTime(2026, 05, 01, 14, 30, 45, 123) },
+            { March31, 04, At(2026, 04, 30, March31), At(2026, 05, 01, March31), At(2026, 05, 01, March31) },
+            { March31, 09, At(2026, 09, 30, March31), At(2026, 10, 01, March31), At(2026, 10, 01, March31) },
 
-            // --- increasing the month into a 31 day month: fits, so all agree ---
-            { March31, 05, DayOverflowType.Constrain,       new DateTime(2026, 05, 31, 14, 30, 45, 123) },
-            { March31, 05, DayOverflowType.OverflowFull,    new DateTime(2026, 05, 31, 14, 30, 45, 123) },
-            { March31, 05, DayOverflowType.OverflowMinimal, new DateTime(2026, 05, 31, 14, 30, 45, 123) },
+            // --- into a 31 day month: fits, so every policy agrees ---
+            { March31, 05, At(2026, 05, 31, March31), At(2026, 05, 31, March31), At(2026, 05, 31, March31) },
+            { December31, 01, At(2026, 01, 31, December31), At(2026, 01, 31, December31), At(2026, 01, 31, December31) },
+
+            // --- a day that fits every month ---
+            { April15, 02, At(2026, 02, 15, April15), At(2026, 02, 15, April15), At(2026, 02, 15, April15) },
 
             // --- the leap day into a 30 day month of the same leap year: fits ---
-            { LeapDay, 04, DayOverflowType.Constrain,       new DateTime(2024, 04, 29, 12, 00, 00) },
-            { LeapDay, 04, DayOverflowType.OverflowFull,    new DateTime(2024, 04, 29, 12, 00, 00) },
-            { LeapDay, 04, DayOverflowType.OverflowMinimal, new DateTime(2024, 04, 29, 12, 00, 00) },
-
-            // --- December to January of the same year, not the next ---
-            { December31, 01, DayOverflowType.Constrain,       new DateTime(2026, 01, 31, 23, 59, 59, 999) },
-            { December31, 01, DayOverflowType.OverflowFull,    new DateTime(2026, 01, 31, 23, 59, 59, 999) },
-            { December31, 01, DayOverflowType.OverflowMinimal, new DateTime(2026, 01, 31, 23, 59, 59, 999) },
+            { LeapDay, 04, At(2024, 04, 29, LeapDay), At(2024, 04, 29, LeapDay), At(2024, 04, 29, LeapDay) },
         };
 
         [Theory]
         [MemberData(nameof(Data))]
-        public void SetMonth_applies_the_requested_policy(DateTime dateTime, int month, DayOverflowType dayOverflow, DateTime expected)
+        public void SetMonth_under_each_policy(DateTime dateTime, int month, DateTime constrain, DateTime overflowFull, DateTime overflowMinimal)
         {
-            var result = dateTime.SetMonth(month, dayOverflow);
+            dateTime.SetMonth(month, DayOverflowType.Constrain).ShouldBe(constrain, "Constrain");
+            dateTime.SetMonth(month, DayOverflowType.OverflowFull).ShouldBe(overflowFull, "OverflowFull");
+            dateTime.SetMonth(month, DayOverflowType.OverflowMinimal).ShouldBe(overflowMinimal, "OverflowMinimal");
 
-            result.ShouldBe(expected);
-            result.Kind.ShouldBe(dateTime.Kind);
+            dateTime.SetMonth(month).ShouldBe(constrain, "Constrain is the default");
         }
 
         [Fact]
@@ -151,36 +145,32 @@ public class DateTimeExtensionsDayOverflowTests
 
     public class SetYear_Tests : DateTimeExtensionsDayOverflowTests
     {
-        public static TheoryData<DateTime, int, DayOverflowType, DateTime> Data() => new()
+        /// <summary>Source, year requested, then the result under Constrain, OverflowFull and OverflowMinimal.</summary>
+        public static TheoryData<DateTime, int, DateTime, DateTime, DateTime> Data() => new()
         {
-            // --- increasing the year, leap day into a non-leap year ---
-            { LeapDay, 2025, DayOverflowType.Constrain,       new DateTime(2025, 02, 28, 12, 00, 00) },
-            { LeapDay, 2025, DayOverflowType.OverflowFull,    new DateTime(2025, 03, 01, 12, 00, 00) },
-            { LeapDay, 2025, DayOverflowType.OverflowMinimal, new DateTime(2025, 03, 01, 12, 00, 00) },
+            // --- the leap day into a non-leap year, forwards and backwards: overshoot of one ---
+            { LeapDay, 2025, At(2025, 02, 28, LeapDay), At(2025, 03, 01, LeapDay), At(2025, 03, 01, LeapDay) },
+            { LeapDay, 2023, At(2023, 02, 28, LeapDay), At(2023, 03, 01, LeapDay), At(2023, 03, 01, LeapDay) },
 
-            // --- decreasing the year, leap day into a non-leap year ---
-            { LeapDay, 2023, DayOverflowType.Constrain,       new DateTime(2023, 02, 28, 12, 00, 00) },
-            { LeapDay, 2023, DayOverflowType.OverflowFull,    new DateTime(2023, 03, 01, 12, 00, 00) },
-            { LeapDay, 2023, DayOverflowType.OverflowMinimal, new DateTime(2023, 03, 01, 12, 00, 00) },
+            // --- the leap day into another leap year: fits ---
+            { LeapDay, 2028, At(2028, 02, 29, LeapDay), At(2028, 02, 29, LeapDay), At(2028, 02, 29, LeapDay) },
+            { LeapDay, 2020, At(2020, 02, 29, LeapDay), At(2020, 02, 29, LeapDay), At(2020, 02, 29, LeapDay) },
 
-            // --- leap day into another leap year: fits ---
-            { LeapDay, 2028, DayOverflowType.Constrain,       new DateTime(2028, 02, 29, 12, 00, 00) },
-            { LeapDay, 2028, DayOverflowType.OverflowFull,    new DateTime(2028, 02, 29, 12, 00, 00) },
-            { LeapDay, 2028, DayOverflowType.OverflowMinimal, new DateTime(2028, 02, 29, 12, 00, 00) },
-
-            // --- a date that cannot overflow whatever the year, in both directions ---
-            { March31, 2030, DayOverflowType.OverflowFull, new DateTime(2030, 03, 31, 14, 30, 45, 123) },
-            { March31, 2020, DayOverflowType.OverflowFull, new DateTime(2020, 03, 31, 14, 30, 45, 123) },
+            // --- any other date cannot overflow a year change, in either direction ---
+            { March31, 2030, At(2030, 03, 31, March31), At(2030, 03, 31, March31), At(2030, 03, 31, March31) },
+            { March31, 2020, At(2020, 03, 31, March31), At(2020, 03, 31, March31), At(2020, 03, 31, March31) },
+            { December31, 2027, At(2027, 12, 31, December31), At(2027, 12, 31, December31), At(2027, 12, 31, December31) },
         };
 
         [Theory]
         [MemberData(nameof(Data))]
-        public void SetYear_applies_the_requested_policy(DateTime dateTime, int year, DayOverflowType dayOverflow, DateTime expected)
+        public void SetYear_under_each_policy(DateTime dateTime, int year, DateTime constrain, DateTime overflowFull, DateTime overflowMinimal)
         {
-            var result = dateTime.SetYear(year, dayOverflow);
+            dateTime.SetYear(year, DayOverflowType.Constrain).ShouldBe(constrain, "Constrain");
+            dateTime.SetYear(year, DayOverflowType.OverflowFull).ShouldBe(overflowFull, "OverflowFull");
+            dateTime.SetYear(year, DayOverflowType.OverflowMinimal).ShouldBe(overflowMinimal, "OverflowMinimal");
 
-            result.ShouldBe(expected);
-            result.Kind.ShouldBe(dateTime.Kind);
+            dateTime.SetYear(year).ShouldBe(constrain, "Constrain is the default");
         }
 
         [Fact]
@@ -215,13 +205,13 @@ public class DateTimeExtensionsDayOverflowTests
             // Asking for February and being handed a date in March. The adjustment moves back one
             // month; the overflow then moves forward past the end of February, which lands back in
             // the month the date started in.
-            March31.SetMonth(2, DayOverflowType.OverflowFull).ShouldBe(new DateTime(2026, 03, 03, 14, 30, 45, 123, DateTimeKind.Utc));
+            March31.SetMonth(2, DayOverflowType.OverflowFull).ShouldBe(At(2026, 03, 03, March31));
 
             // Asking for June and being handed a date in July, for the same reason.
-            July31.SetMonth(6, DayOverflowType.OverflowFull).ShouldBe(new DateTime(2026, 07, 01, 08, 00, 00, DateTimeKind.Utc));
+            July31.SetMonth(6, DayOverflowType.OverflowFull).ShouldBe(At(2026, 07, 01, July31));
 
             // Constrain is the option to reach for when the resulting month matters more than the day.
-            March31.SetMonth(2, DayOverflowType.Constrain).ShouldBe(new DateTime(2026, 02, 28, 14, 30, 45, 123, DateTimeKind.Utc));
+            March31.SetMonth(2, DayOverflowType.Constrain).ShouldBe(At(2026, 02, 28, March31));
         }
 
         [Fact]
@@ -244,14 +234,6 @@ public class DateTimeExtensionsDayOverflowTests
     public class Defaults_And_Invariants : DateTimeExtensionsDayOverflowTests
     {
         [Fact]
-        public void Constrain_is_the_default_for_every_setter()
-        {
-            March31.SetMonth(2).ShouldBe(March31.SetMonth(2, DayOverflowType.Constrain));
-            April15.SetDay(31).ShouldBe(April15.SetDay(31, DayOverflowType.Constrain));
-            LeapDay.SetYear(2025).ShouldBe(LeapDay.SetYear(2025, DayOverflowType.Constrain));
-        }
-
-        [Fact]
         public void Setting_a_part_to_its_current_value_returns_the_original()
         {
             March31.SetDay(31).ShouldBe(March31);
@@ -273,17 +255,6 @@ public class DateTimeExtensionsDayOverflowTests
             result.Millisecond.ShouldBe(March31.Millisecond);
             result.Kind.ShouldBe(March31.Kind);
         }
-
-        [Theory]
-        [InlineData(DayOverflowType.Constrain)]
-        [InlineData(DayOverflowType.OverflowFull)]
-        [InlineData(DayOverflowType.OverflowMinimal)]
-        public void A_day_that_fits_is_returned_exactly_whatever_the_policy(DayOverflowType dayOverflow)
-        {
-            March31.SetDay(15, dayOverflow).ShouldBe(new DateTime(2026, 03, 15, 14, 30, 45, 123, DateTimeKind.Utc));
-            March31.SetMonth(5, dayOverflow).ShouldBe(new DateTime(2026, 05, 31, 14, 30, 45, 123, DateTimeKind.Utc));
-            March31.SetYear(2030, dayOverflow).ShouldBe(new DateTime(2030, 03, 31, 14, 30, 45, 123, DateTimeKind.Utc));
-        }
     }
 
     public class Invalid_Input : DateTimeExtensionsDayOverflowTests
@@ -296,8 +267,10 @@ public class DateTimeExtensionsDayOverflowTests
         [InlineData(-1)]
         public void A_day_below_one_throws(int day)
         {
-            Should.Throw<ArgumentOutOfRangeException>(() => April15.SetDay(day));
-            Should.Throw<ArgumentOutOfRangeException>(() => April15.SetDay(day, DayOverflowType.OverflowFull));
+            foreach (var dayOverflow in Enum.GetValues<DayOverflowType>())
+            {
+                Should.Throw<ArgumentOutOfRangeException>(() => April15.SetDay(day, dayOverflow));
+            }
         }
 
         [Theory]
@@ -306,8 +279,10 @@ public class DateTimeExtensionsDayOverflowTests
         [InlineData(-1)]
         public void A_month_outside_one_to_twelve_throws(int month)
         {
-            Should.Throw<ArgumentOutOfRangeException>(() => April15.SetMonth(month));
-            Should.Throw<ArgumentOutOfRangeException>(() => April15.SetMonth(month, DayOverflowType.OverflowFull));
+            foreach (var dayOverflow in Enum.GetValues<DayOverflowType>())
+            {
+                Should.Throw<ArgumentOutOfRangeException>(() => April15.SetMonth(month, dayOverflow));
+            }
         }
 
         [Theory]
@@ -316,8 +291,10 @@ public class DateTimeExtensionsDayOverflowTests
         [InlineData(-1)]
         public void A_year_outside_the_calendar_throws(int year)
         {
-            Should.Throw<ArgumentOutOfRangeException>(() => April15.SetYear(year));
-            Should.Throw<ArgumentOutOfRangeException>(() => April15.SetYear(year, DayOverflowType.OverflowFull));
+            foreach (var dayOverflow in Enum.GetValues<DayOverflowType>())
+            {
+                Should.Throw<ArgumentOutOfRangeException>(() => April15.SetYear(year, dayOverflow));
+            }
         }
 
         [Fact]
