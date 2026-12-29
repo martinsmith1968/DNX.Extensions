@@ -4,6 +4,41 @@ Notable changes per release. Versions are published as `<major>.<minor>.<yyddd>.
 every build of `main` produces a package - this file records the changes worth knowing about rather
 than every published version.
 
+## 3.2
+
+### Added
+
+- **`DayOverflowType`**, the last parameter of `SetYear`, `SetMonth` and `SetDay`, controls what
+  happens when the requested day does not exist in the month the change lands in - 31 April, or
+  29 February in a non-leap year.
+  - `Constrain` (the default, and the only behaviour available before) clamps to the last day of the
+    resulting month.
+  - `OverflowFull` rolls into the following month by however many days fell outside it.
+  - `OverflowMinimal` rolls into the following month by as few days as possible, landing on its
+    first day.
+  - Taking 31 March 2026 into February, an overshoot of three days: `Constrain` gives 28 February,
+    `OverflowFull` gives 3 March, `OverflowMinimal` gives 1 March. See
+    [docs/DateTimes.md](docs/DateTimes.md), which spells out when the policies agree, and the fact
+    that overflow always rolls *forward* even when the adjustment itself goes backwards.
+
+### Breaking
+
+- **The boolean parameters on `SetMonth` and `SetDay` are gone**, replaced by `DayOverflowType`.
+  `maintainYear`, `maintainDay` and `maintainMonth` no longer exist.
+  - *Source and binary breaking*, though only for callers who passed them. They had **no callers and
+    no tests anywhere in this repository**, which is how the defect below survived.
+  - `SetMonth(month, maintainDay: false)` set the day to the 1st of the target month; it has no
+    direct equivalent, because that is a choice of day rather than an overflow policy. Use
+    `.SetMonth(month).SetDay(1)`.
+  - `SetDay(day, maintainMonth: false)` rolled over, and is now `OverflowFull`.
+
+### Fixed
+
+- **`SetDay` could return a date nine months in the past.** With `maintainMonth: false` and
+  `maintainYear: true`, 31 December 2026 set to day 32 rolled forward into January 2027 and then had
+  its year forced back to 2026, landing on 1 January 2026. The combination cannot be expressed any
+  more, so the defect is gone by construction.
+
 ## 3.1
 
 ### Breaking
