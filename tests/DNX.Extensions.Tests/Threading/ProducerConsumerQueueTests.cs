@@ -91,8 +91,13 @@ public class ProducerConsumerQueueTests
 
         completed.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken).ShouldBeTrue();
         values.OrderBy(value => value).ShouldBe([1, 2, 3]);
-        queue.Items.ShouldBeEmpty();
-        queue.ExecutingCount.ShouldBe(0);
+
+        // The handler signals the countdown from inside itself, and the queue only calls
+        // StopExecuting once the handler returns - so when Wait unblocks, the last item can still
+        // be in the executing set. Draining is an eventual state, not an instantaneous one, and
+        // asserting it directly raced: it passed on Windows and failed on the Linux CI runner.
+        SpinWait.SpinUntil(() => queue.ExecutingCount == 0 && !queue.Items.Any(), TimeSpan.FromSeconds(5))
+            .ShouldBeTrue("the queue should drain once every item has been handled");
     }
 
     [Fact]

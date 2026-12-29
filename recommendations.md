@@ -17,7 +17,7 @@ original analysis have since been resolved (see "Resolved" below); the open item
   `ArgumentException`). Every other array method in the file guards its arguments with `Guard`.
   Documented as-is in the XML docs for now, rather than changed - tightening it would alter which
   exception callers see.
-- The `BuildData.ps1` → `.template` → `*.generated.cs` pipeline (Convert/Maths/Guard built-in-type
+- The `BuildData.ps1` → `*.Template.cs` → `*.generated.cs` pipeline (Convert/Maths/Guard built-in-type
   families, plus their test-data counterparts) generates files that each carry **every** type's
   dead `#if`/`#elif` branches, not just their own - adding a type means touching a shared template
   and N generated files. Reviewed in full on 2026-12-28; see
@@ -32,6 +32,12 @@ original analysis have since been resolved (see "Resolved" below); the open item
   A bigger, cross-cutting change - not a quick win.
 - `BuildAll.ps1` has unexplained fixed `Start-Sleep` calls and bare-string `throw`s
   (`BuildAll.ps1:70,84,88,99,111`).
+- Two tests assert that something has *not* happened after a fixed wait, so on a slow runner they
+  pass without exercising the behaviour at all - `ProducerConsumerQueueTests.cs:242`
+  (`Thread.Sleep(50)` then `processed.IsSet.ShouldBeFalse()`) and `TaskExtensionsTests.cs:123`
+  (`await Task.Delay(50)` then `caught.ShouldBeNull()`). Neither can fail spuriously, so this is
+  about coverage rather than flakiness; fixing means asserting something positive about the
+  deferral instead of the absence of an effect.
 - `MutexManager` (`src/DNX.Extensions/Threading/Mutexes/MutexManager.cs`) has no dedicated test
   file of its own - it's exercised via `tests/DNX.Extensions.Tests/Threading/MutexTests.cs`
   instead (`Acquire`, `AcquireNoWait`, `CanAcquire` are all covered there). Cosmetic at most; not
@@ -65,8 +71,9 @@ original analysis have since been resolved (see "Resolved" below); the open item
   (property/method tables + runnable examples), verified against current source and tests.
 - **No symbols package (`.snupkg`)** - `IncludeSymbols`/`SymbolPackageFormat=snupkg` added to
   `DNX.Extensions.csproj`; verified via `dotnet pack` that both a `.nupkg` and `.snupkg` are produced.
-- **Stale `PackageReleaseNotes`** ("Migration from DNX.Helpers") - now points to the GitHub
-  Releases page instead of embedding static text that goes stale every release.
+- **Stale `PackageReleaseNotes`** ("Migration from DNX.Helpers") - now points to a URL rather than
+  embedding static text that goes stale every release. Repointed at `CHANGELOG.md` once the GitHub
+  Releases were deleted, which had left it aimed at an empty page.
 - **Dead lock/null-check in `MutexManager`/`Mutex` static constructors** - removed; the CLR
   already guarantees a type's static constructor runs exactly once.
 - **Stale copyright year (2019)** - updated to the correct range.

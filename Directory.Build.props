@@ -18,7 +18,7 @@
   -->
   <PropertyGroup>
     <VersionMajor>3</VersionMajor>
-    <VersionMinor>0</VersionMinor>
+    <VersionMinor>1</VersionMinor>
     <Version Condition="'$(Version)' == ''">$(VersionMajor).$(VersionMinor).0.0-dev</Version>
   </PropertyGroup>
 

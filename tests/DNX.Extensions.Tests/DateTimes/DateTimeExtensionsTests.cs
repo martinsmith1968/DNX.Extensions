@@ -6,8 +6,6 @@ namespace DNX.Extensions.Tests.DateTimes;
 
 public class DateTimeExtensionsTests
 {
-    private static readonly Random Randomizer = new();
-
     [Fact]
     public void Unix_Epoch_returns_the_correct_value()
     {
@@ -230,33 +228,29 @@ public class DateTimeExtensionsTests
     }
 
     [Theory]
-    [MemberData(nameof(ResetDateTime_Data))]
-    public void SetYear_can_operate_as_expected(DateTime dateTime)
+    [MemberData(nameof(SetYear_Data))]
+    public void SetYear_can_operate_as_expected(DateTime dateTime, int year)
     {
-        var year = Randomizer.Next(1, 9999);
-        var month = dateTime.Month;
-        var day = dateTime.Day;
-
         var result = dateTime.SetYear(year);
 
         result.Year.ShouldBe(year);
-        result.Month.ShouldBe(month);
-        result.Day.ShouldBe(day);
+        result.Month.ShouldBe(dateTime.Month);
+
+        // SetYear goes through AddYears, which clamps 29 February into a non-leap year.
+        result.Day.ShouldBe(Math.Min(dateTime.Day, DateTime.DaysInMonth(year, dateTime.Month)));
     }
 
     [Theory]
-    [MemberData(nameof(ResetDateTime_Data))]
-    public void SetMonth_can_operate_as_expected(DateTime dateTime)
+    [MemberData(nameof(SetMonth_Data))]
+    public void SetMonth_can_operate_as_expected(DateTime dateTime, int month)
     {
-        var year = dateTime.Year;
-        var month = Randomizer.Next(1, 12);
-        var day = dateTime.Day;
-
         var result = dateTime.SetMonth(month);
 
-        result.Year.ShouldBe(year);
+        result.Year.ShouldBe(dateTime.Year);
         result.Month.ShouldBe(month);
-        result.Day.ShouldBe(day);
+
+        // SetMonth clamps rather than rolling over, so a 31st becomes the 30th in a shorter month.
+        result.Day.ShouldBe(Math.Min(dateTime.Day, DateTime.DaysInMonth(dateTime.Year, month)));
     }
 
     [Fact]
@@ -272,18 +266,16 @@ public class DateTimeExtensionsTests
     }
 
     [Theory]
-    [MemberData(nameof(ResetDateTime_Data))]
-    public void SetDay_can_operate_as_expected(DateTime dateTime)
+    [MemberData(nameof(SetDay_Data))]
+    public void SetDay_can_operate_as_expected(DateTime dateTime, int day)
     {
-        var year = dateTime.Year;
-        var month = dateTime.Month;
-        var day = Randomizer.Next(1, 28);
-
         var result = dateTime.SetDay(day);
 
-        result.Year.ShouldBe(year);
-        result.Month.ShouldBe(month);
-        result.Day.ShouldBe(day);
+        result.Year.ShouldBe(dateTime.Year);
+        result.Month.ShouldBe(dateTime.Month);
+
+        // Clamped to the length of the month it is already in, not rolled into the next one.
+        result.Day.ShouldBe(Math.Min(day, DateTime.DaysInMonth(dateTime.Year, dateTime.Month)));
     }
 
     [Theory]
@@ -323,44 +315,36 @@ public class DateTimeExtensionsTests
     }
 
     [Theory]
-    [MemberData(nameof(ResetDateTime_Data))]
-    public void SetHours_can_operate_as_expected(DateTime dateTime)
+    [MemberData(nameof(SetHours_Data))]
+    public void SetHours_can_operate_as_expected(DateTime dateTime, int value)
     {
-        var value = Randomizer.Next(1, 24);
-
         var result = dateTime.SetHours(value);
 
         result.Hour.ShouldBe(value);
     }
 
     [Theory]
-    [MemberData(nameof(ResetDateTime_Data))]
-    public void SetMinutes_can_operate_as_expected(DateTime dateTime)
+    [MemberData(nameof(SetMinutes_Data))]
+    public void SetMinutes_can_operate_as_expected(DateTime dateTime, int value)
     {
-        var value = Randomizer.Next(1, 60);
-
         var result = dateTime.SetMinutes(value);
 
         result.Minute.ShouldBe(value);
     }
 
     [Theory]
-    [MemberData(nameof(ResetDateTime_Data))]
-    public void SetSeconds_can_operate_as_expected(DateTime dateTime)
+    [MemberData(nameof(SetSeconds_Data))]
+    public void SetSeconds_can_operate_as_expected(DateTime dateTime, int value)
     {
-        var value = Randomizer.Next(1, 60);
-
         var result = dateTime.SetSeconds(value);
 
         result.Second.ShouldBe(value);
     }
 
     [Theory]
-    [MemberData(nameof(ResetDateTime_Data))]
-    public void SetMilliseconds_can_operate_as_expected(DateTime dateTime)
+    [MemberData(nameof(SetMilliseconds_Data))]
+    public void SetMilliseconds_can_operate_as_expected(DateTime dateTime, int value)
     {
-        var value = Randomizer.Next(1, 999);
-
         var result = dateTime.SetMilliseconds(value);
 
         result.Millisecond.ShouldBe(value);
@@ -438,21 +422,71 @@ public class DateTimeExtensionsTests
 
     public static TheoryData<DateTime> ResetDateTime_Data()
     {
-        var data = new TheoryData<DateTime>
-        {
-            { DateTime.UtcNow },
-            { DateTime.UnixEpoch },
-            { DateTime.Parse("2021-11-05 20:53:44.12345") },
-            { DateTime.Parse("2021-11-05 20:53:44") },
-            { DateTime.Parse("2021-11-05 20:53") },
-            { DateTime.Parse("2021-11-05") },
-        };
+        var data = new TheoryData<DateTime>();
 
-        if (DateTime.Now.Hour != DateTime.UtcNow.Hour)
+        foreach (var dateTime in ResetDateTimes())
         {
-            data.Add(DateTime.Now);
+            data.Add(dateTime);
         }
 
         return data;
     }
+
+    private static IEnumerable<DateTime> ResetDateTimes()
+    {
+        yield return DateTime.UtcNow;
+        yield return DateTime.UnixEpoch;
+        yield return DateTime.Parse("2021-11-05 20:53:44.12345");
+        yield return DateTime.Parse("2021-11-05 20:53:44");
+        yield return DateTime.Parse("2021-11-05 20:53");
+        yield return DateTime.Parse("2021-11-05");
+
+        // A 31st and a leap day, so the day-clamping paths are reached whatever today happens to be
+        yield return DateTime.Parse("2024-01-31 09:30:15");
+        yield return DateTime.Parse("2024-02-29 09:30:15");
+
+        if (DateTime.Now.Hour != DateTime.UtcNow.Hour)
+        {
+            yield return DateTime.Now;
+        }
+    }
+
+    /// <summary>
+    /// Every date above, paired with each of <paramref name="values"/>.
+    /// </summary>
+    private static TheoryData<DateTime, int> DateTimesWith(params int[] values)
+    {
+        var data = new TheoryData<DateTime, int>();
+
+        foreach (var dateTime in ResetDateTimes())
+        {
+            foreach (var value in values)
+            {
+                data.Add(dateTime, value);
+            }
+        }
+
+        return data;
+    }
+
+    public static TheoryData<DateTime, int> SetYear_Data()
+        => DateTimesWith(1, 4, 1999, 2000, 2024, 2025, 9999);
+
+    public static TheoryData<DateTime, int> SetMonth_Data()
+        => DateTimesWith(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
+
+    public static TheoryData<DateTime, int> SetDay_Data()
+        => DateTimesWith(1, 15, 28, 29, 30, 31);
+
+    public static TheoryData<DateTime, int> SetHours_Data()
+        => DateTimesWith(0, 1, 12, 23);
+
+    public static TheoryData<DateTime, int> SetMinutes_Data()
+        => DateTimesWith(0, 1, 30, 59);
+
+    public static TheoryData<DateTime, int> SetSeconds_Data()
+        => DateTimesWith(0, 1, 30, 59);
+
+    public static TheoryData<DateTime, int> SetMilliseconds_Data()
+        => DateTimesWith(0, 1, 500, 999);
 }
