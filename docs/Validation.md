@@ -106,12 +106,15 @@ are not drop-in renames of one another.
 | `Guard.IsLessThan(x, max)` | `ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(x, max)` |
 | `Guard.IsLessThanOrEqualTo(x, max)` | `ArgumentOutOfRangeException.ThrowIfGreaterThan(x, max)` |
 
-One difference worth knowing before you migrate a call:
+Since the comparison checks became generic over `IComparable<T>`, they compare exactly as the BCL
+does - `CompareTo` rather than the type's own operators - so the two now agree on every type,
+including `NaN` and `Guid`.
 
-- **`float` / `double` disagree over `NaN`.** `Guard` compares with the type's own operators, where
-  every comparison against `NaN` is false, so any check involving `NaN` fails. The BCL compares with
-  `IComparable<T>`, which sorts `NaN` below every other value - so, for instance,
-  `Guard.IsLessThan(double.NaN, 5)` throws where `ThrowIfGreaterThanOrEqual(double.NaN, 5)` does not.
+That was itself a behavioural change. Until then `Guard` compared `float` and `double` with the
+operators, where every comparison against `NaN` is false, so *any* check involving `NaN` threw.
+`CompareTo` sorts `NaN` below every other value instead, so for example
+`Guard.IsLessThan(double.NaN, 5)` used to throw and now does not - matching
+`ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(double.NaN, 5)`, which also does not throw.
 
 ### What `Guard` keeps, with no BCL equivalent
 
@@ -133,7 +136,7 @@ Not deprecated, on any target framework:
 | IsNotNullOrEmpty | val [, paramName] (string) | exp [, val] | Throws `ArgumentException` if the string is `null` or empty. Deprecated on `net8.0`+ - [DNXE001](#DNXE001) |
 | IsNotNullOrEmpty\<T\> | val [, paramName] (IEnumerable\<T\>) | exp [, val] | Throws `ArgumentException` if the sequence is `null` or has no elements |
 | IsNotNullOrWhitespace | val [, paramName] (string) | exp [, val] | Throws `ArgumentException` if the string is `null`, empty, or all whitespace. Deprecated on `net8.0`+ - [DNXE001](#DNXE001) |
-| IsGreaterThan\<T\> | val, min [, paramName] | exp, min [, val] | Throws `ArgumentOutOfRangeException` unless the value is greater than `min`. `T` must be `IComparable<T>`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
+| IsGreaterThan\<T\> | val, min [, paramName] | exp, min [, val] | Throws `ArgumentOutOfRangeException` unless the value is greater than `min`. `T` must be a value type implementing `IComparable<T>`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
 | IsGreaterThanOrEqualTo\<T\> | val, min [, paramName] | exp, min [, val] | ... unless the value is greater than or equal to `min`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
 | IsLessThan\<T\> | val, max [, paramName] | exp, max [, val] | ... unless the value is less than `max`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
 | IsLessThanOrEqualTo\<T\> | val, max [, paramName] | exp, max [, val] | ... unless the value is less than or equal to `max`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |

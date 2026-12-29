@@ -299,7 +299,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThan<T>(T val, T min, [CallerArgumentExpression(nameof(val))] string paramName = null)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         if (val.CompareTo(min) > 0)
         {
@@ -326,7 +326,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThan<T>(Expression<Func<T>> exp, T min)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         IsGreaterThan(exp, exp.Compile().Invoke(), min);
     }
@@ -343,7 +343,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThan<T>(Expression<Func<T>> exp, T val, T min)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         IsGreaterThan(val, min, ExpressionExtensions.GetMemberName(exp));
     }
@@ -360,7 +360,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThanOrEqualTo<T>(T val, T min, [CallerArgumentExpression(nameof(val))] string paramName = null)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         if (val.CompareTo(min) >= 0)
         {
@@ -387,7 +387,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThanOrEqualTo<T>(Expression<Func<T>> exp, T min)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         IsGreaterThanOrEqualTo(exp, exp.Compile().Invoke(), min);
     }
@@ -404,7 +404,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsGreaterThanOrEqualTo<T>(Expression<Func<T>> exp, T val, T min)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         IsGreaterThanOrEqualTo(val, min, ExpressionExtensions.GetMemberName(exp));
     }
@@ -421,7 +421,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThan<T>(T val, T max, [CallerArgumentExpression(nameof(val))] string paramName = null)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         if (val.CompareTo(max) < 0)
         {
@@ -448,7 +448,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThan<T>(Expression<Func<T>> exp, T max)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         IsLessThan(exp, exp.Compile().Invoke(), max);
     }
@@ -465,7 +465,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThan<T>(Expression<Func<T>> exp, T val, T max)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         IsLessThan(val, max, ExpressionExtensions.GetMemberName(exp));
     }
@@ -482,7 +482,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThanOrEqualTo<T>(T val, T max, [CallerArgumentExpression(nameof(val))] string paramName = null)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         if (val.CompareTo(max) <= 0)
         {
@@ -509,7 +509,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThanOrEqualTo<T>(Expression<Func<T>> exp, T max)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         IsLessThanOrEqualTo(exp, exp.Compile().Invoke(), max);
     }
@@ -526,7 +526,7 @@ public static partial class Guard
     [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
     public static void IsLessThanOrEqualTo<T>(Expression<Func<T>> exp, T val, T max)
-        where T : IComparable<T>
+        where T : struct, IComparable<T>
     {
         IsLessThanOrEqualTo(val, max, ExpressionExtensions.GetMemberName(exp));
     }

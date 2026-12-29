@@ -65,8 +65,9 @@ original analysis have since been resolved (see "Resolved" below); the open item
   (property/method tables + runnable examples), verified against current source and tests.
 - **No symbols package (`.snupkg`)** - `IncludeSymbols`/`SymbolPackageFormat=snupkg` added to
   `DNX.Extensions.csproj`; verified via `dotnet pack` that both a `.nupkg` and `.snupkg` are produced.
-- **Stale `PackageReleaseNotes`** ("Migration from DNX.Helpers") - now points to the GitHub
-  Releases page instead of embedding static text that goes stale every release.
+- **Stale `PackageReleaseNotes`** ("Migration from DNX.Helpers") - now points to a URL rather than
+  embedding static text that goes stale every release. Repointed at `CHANGELOG.md` once the GitHub
+  Releases were deleted, which had left it aimed at an empty page.
 - **Dead lock/null-check in `MutexManager`/`Mutex` static constructors** - removed; the CLR
   already guarantees a type's static constructor runs exactly once.
 - **Stale copyright year (2019)** - updated to the correct range.

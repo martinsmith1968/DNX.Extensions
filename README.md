@@ -103,6 +103,10 @@ public namespace is `DNX.Extensions.Converters.BuiltInTypes`. This directory/nam
 difference is intentional and preserves the existing public API; new Conversion extensions
 should follow that namespace.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) - breaking changes, deprecations and what each release carries.
+
 ## To Do
 
 See [To Do.md](To%20Do.md)
