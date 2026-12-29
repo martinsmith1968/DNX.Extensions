@@ -1,6 +1,6 @@
 # DNX.Extensions.Maths
 
-Range checks ("is this value between two others?") for every built-in type. `MathsExtensions.cs.template`
+Range checks ("is this value between two others?") for every built-in type. `MathsExtensions.Template.cs`
 is processed by `BuildAll.ps1` (using the type list in `BuildData.ps1`) to produce one
 `Maths{Type}Extensions` static class per type - 16 in total: Byte, SByte, Int16, UInt16, Int32,
 UInt32, Int64, UInt64, Float, Double, Decimal, DateTime, DateTimeOffset, TimeSpan, Guid,

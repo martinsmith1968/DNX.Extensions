@@ -133,6 +133,10 @@ Not deprecated, on any target framework:
 | IsNotNullOrEmpty | val [, paramName] (string) | exp [, val] | Throws `ArgumentException` if the string is `null` or empty. Deprecated on `net8.0`+ - [DNXE001](#DNXE001) |
 | IsNotNullOrEmpty\<T\> | val [, paramName] (IEnumerable\<T\>) | exp [, val] | Throws `ArgumentException` if the sequence is `null` or has no elements |
 | IsNotNullOrWhitespace | val [, paramName] (string) | exp [, val] | Throws `ArgumentException` if the string is `null`, empty, or all whitespace. Deprecated on `net8.0`+ - [DNXE001](#DNXE001) |
+| IsGreaterThan\<T\> | val, min [, paramName] | exp, min [, val] | Throws `ArgumentOutOfRangeException` unless the value is greater than `min`. `T` must be `IComparable<T>`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
+| IsGreaterThanOrEqualTo\<T\> | val, min [, paramName] | exp, min [, val] | ... unless the value is greater than or equal to `min`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
+| IsLessThan\<T\> | val, max [, paramName] | exp, max [, val] | ... unless the value is less than `max`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
+| IsLessThanOrEqualTo\<T\> | val, max [, paramName] | exp, max [, val] | ... unless the value is less than or equal to `max`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
 
 The expression form's second overload - `(exp, val)` - takes an already-computed value instead of
 re-invoking `exp`, per the source comments "if you are not happy that the expression `exp` will be
@@ -164,9 +168,9 @@ The value form of `IsEnumOneOf` has no `params` overload: a `params` array has t
 parameter, which leaves nowhere for the optional captured `paramName`. Pass a collection
 expression instead. The expression form keeps its `params` overload.
 
-## Guard{Type} methods (generated, `GuardBuiltInTypes.cs.template`)
+## Guard{Type} methods (generated, `GuardBuiltInTypes.Template.cs`)
 
-`GuardBuiltInTypes.cs.template` is processed by `BuildAll.ps1` (using the type list in
+`GuardBuiltInTypes.Template.cs` is processed by `BuildAll.ps1` (using the type list in
 `BuildData.ps1`) to produce one file per type - 16 in total: Byte, SByte, Int16, UInt16, Int32,
 UInt32, Int64, UInt64, Float, Double, Decimal, DateTime, DateTimeOffset, TimeSpan, Guid,
 BigInteger. Unlike the generated classes in Conversion and Maths, each generated file does not
@@ -175,12 +179,11 @@ files (`GuardByteExtensions.generated.cs`, `GuardInt32Extensions.generated.cs`, 
 methods directly to the single `DNX.Extensions.Validation.BuiltInTypes.Guard` class documented
 above.
 
+Only `IsBetween` is generated per type. The four comparison checks used to be - 192 methods in all -
+but they are now a single generic method each, listed under the core methods above.
+
 | Method Name | Value form | Expression form | Description |
 | --- | --- | --- | --- |
-| IsGreaterThan | val, min [, paramName] | exp, min [, val] | Throws `ArgumentOutOfRangeException` unless the value is greater than `min`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
-| IsGreaterThanOrEqualTo | val, min [, paramName] | exp, min [, val] | ... unless the value is greater than or equal to `min`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
-| IsLessThan | val, max [, paramName] | exp, max [, val] | ... unless the value is less than `max`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
-| IsLessThanOrEqualTo | val, max [, paramName] | exp, max [, val] | ... unless the value is less than or equal to `max`. Deprecated on `net8.0`+ - [DNXE002](#DNXE002) |
 | IsBetween | val, min, max [, paramName] | exp, min, max | Inclusive bounds check (same semantics as `Maths{Type}Extensions.IsBetween`) |
 | IsBetween | val, min, max, boundsType [, paramName] | exp, min, max, boundsType | As above, with explicit `IsBetweenBoundsType` control |
 | IsBetween | val, bound1, bound2, allowEitherOrder, boundsType [, paramName] | exp, bound1, bound2, allowEitherOrder, boundsType | Full control - bounds may be given in either order |
@@ -203,10 +206,9 @@ Guard.IsGreaterThan(score, 10);
 //   Message contains "score must be greater than 10"
 ```
 
-As in Maths, `Guid` has no comparison *operators*, so these comparisons go through
-`IComparable<Guid>` instead (`val.CompareTo(min) > 0`, etc., behind an
-`#if GuardBuiltInExtensionsGuid` in the template); every other type compares natively with its own
-operators.
+Since v3.0 the comparison checks are generic over `IComparable<T>`, so every type - `Guid`
+included - compares the same way, through `CompareTo`. There is no per-type branch any more, and no
+`#if` left in the template at all.
 
 **Changed in v3.0.** These comparisons previously ordered Guids through `ToBigInteger()`, a *signed*
 little-endian read of `Guid.ToByteArray()`. A Guid whose final byte had its high bit set therefore

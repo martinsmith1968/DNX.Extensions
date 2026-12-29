@@ -180,8 +180,9 @@ angle here, and nothing further coming that would change the calculus.
     values that tell the two apart, including 500 `Guid.NewGuid()` values
 - What `Guard` keeps that the BCL has no answer for: `IsBetween` (112 of the 304 generated methods -
   7 overloads x 16 types), `IsTrue` / `IsFalse`, `IsNotNullOrEmpty` over `IEnumerable<T>`, and
-  `IsValidEnum` / `IsEnumOneOf`. Counted by reflection: `Guard` exposes 329 public static methods,
-  304 of them generated (112 `IsBetween` + 192 comparisons) and 25 hand-written
+  `IsValidEnum` / `IsEnumOneOf`. Counted by reflection: `Guard` exposes 149 public static methods,
+  112 of them generated (all `IsBetween`) and 37 hand-written. It was 329 / 304 / 25 before the
+  comparison checks were collapsed to generics
 
 ## Code generation
 
@@ -189,18 +190,23 @@ Full review in [docs/CodeGeneration.md](docs/CodeGeneration.md) (2026-12-28), in
 current pipeline gets right and must not lose.
 
 - [x] **Roslyn source generators: rejected.** The checked-in output is wanted, not tolerated - it is
-  what makes a public API change reviewable as a diff, over a surface where 304 of the 329 methods
+  what makes a public API change reviewable as a diff, over a surface where 112 of the 149 methods
   on `Guard` are generated. Verified first that generator-emitted XML docs do reach the `.xml`
   documentation file, so that was not the reason
   - [ ] Abandon `feature/converters-source-generation` - delete the branch and its worktree
 - [x] **T4: rejected.** `dotnet-t4` 3.0.0 would solve the old Visual-Studio-hosted problems, but
   once the items below are done it buys nothing the current engine does not, beyond editor support -
   which the last item delivers without a new dialect or dependency
-- [ ] **Generate less.** One generic method constrained to `IComparable<T>` replaces the 192
-  generated `Guard` comparison methods, and the same applies to the `Maths` `IsBetween` /
-  `GetLowerBound` / `GetUpperBound` family. Verified to compile for all 16 types on all three target
-  frameworks. The `Guid` ordering change it depended on has already landed separately (PR #31), so
-  this is now purely about deleting 192 methods
+- [x] **1. Generate less.** The four `Guard` comparison checks are now one generic method each,
+  constrained to `IComparable<T>`, replacing 192 generated methods with 12. `Guard` goes from 329
+  public static methods to 149, and generated code under `src` from 10,103 lines to 6,231
+  - `IsBetween` stays generated (112 methods): no BCL equivalent, and its message text needs
+    `Maths{Type}Extensions.GetLowerBound` / `GetUpperBound` per type
+  - The `Guid` ordering change it depended on landed separately in PR #31
+  - The reflection-based tests needed reworking to close the generic methods over each type. Two of
+    them had *silently* stopped covering the comparisons - they iterate whatever reflection finds,
+    so they still passed while testing only `IsBetween`. Both now assert an expected method count so
+    that cannot happen again
   - [x] Benchmarked against the generated versions
     (`tests/DNX.Extensions.Benchmarks/Validation/GuardComparisonBenchmarks.cs`): no measurable cost
     either way. `int`, `DateTime` and `decimal` all sit at or below BenchmarkDotNet's resolution, and
@@ -208,17 +214,46 @@ current pipeline gets right and must not lose.
     37.0 ns and 80 B against 2.3 ns and none - but PR #31 has since given the generated code the same
     `CompareTo` comparison, so that gap has gone. **There is no performance argument either way now**
   - [x] The `Guid` defect this turned up is fixed and merged - see the `Guid` ordering item above
-- [ ] **Snippet values** for small per-type differences: move `val > min` /
-  `val.ToBigInteger() > min.ToBigInteger()` out of an `#if` and into a `CompareAs` value in
-  `BuildData.ps1`. Needs no change to `BuildAll.ps1` at all
-- [ ] **Generation-time conditionals** for large per-type blocks (the test data sources): have
+- [x] **2. Snippet values** for small per-type differences - **no longer applicable; item 1 consumed
+  the only candidate.** The worked example was the `Guard` comparison branch, and those methods no
+  longer exist. Neither remaining branch is a small expression difference:
+  - `MathsExtensions.Template.cs`: `Guid` has no comparison *operators*, so the difference is the
+    shape of eight comparisons plus two bound selections, not a substitutable fragment - it would
+    take ten tags carrying hard-coded variable names. Better answered by dropping the branch and
+    using `CompareTo` for all 16 types, which is item 1's principle; verified that this changes
+    behaviour only where `NaN` is a *bound* (`5.0.IsBetween(double.NaN, 10)` false -> true,
+    `GetLowerBound(double.NaN, 10, true)` 10 -> NaN), never where it is the value
+  - `ConvertExtensions.Template.cs`: the `DateTime` branch is a different parse implementation
+    altogether, nine lines against four - squarely item 3
+  - The technique is kept on record in `docs/CodeGeneration.md` for the next small per-type
+    difference that does fit it
+- [ ] **3. Generation-time conditionals** for large per-type blocks (the test data sources): have
   `BuildAll.ps1` evaluate `#if` / `#elif` / `#else` itself and emit only the matching branch, so the
   dead branches never reach the generated file. Templates keep their current shape
-  - Sequenced deliberately (2026-12-28): this is its own piece of work, to be picked up *after* the
-    snippet change above. It is the only item here that changes `BuildAll.ps1` itself
-- [ ] **Templates as valid C#** for syntax highlighting: `*.Template.cs` excluded with
-  `<Compile Remove>`, and placeholders expressed as C# identifiers resolved by a `using` alias
-  instead of `#Tag#` markers that break the parser
+  - Sequenced deliberately (2026-12-28): its own piece of work. Now the only remaining template
+    item, and it covers both surviving branches - the `DateTime` parse in Convert and the `Guid`
+    comparisons in Maths. For Maths, decide first between stripping the branch and removing it
+    altogether via uniform `CompareTo` (see item 2 for the measured `NaN` consequence)
+- [x] **4. Templates as valid C#** for syntax highlighting (PR #33). The seven templates are renamed
+  `X.cs.template` -> `X.Template.cs` and excluded with `<Compile Remove="**/*.Template.cs" />`;
+  placeholders are now `__Type__` / `__Name__`, valid C# identifier fragments, so
+  `Maths__Name__Extensions` parses where `Maths#Name#Extensions` did not; and a `// <template-only>`
+  block of `using` aliases makes them resolve while editing, stripped at generation by
+  `Remove-TemplateOnlyBlocks`
+  - The retag needed no engine change - `BuildData.ps1` already chose the delimiters, and now sets
+    them to `__`
+  - [x] Fixed a latent bug in `BuildAll.ps1` on the way: the output-filename substitution was the one
+    call not passing the configured delimiters, so it silently used the `#` defaults. With `__` that
+    would have left the "remove previous generated files" wildcard unexpanded, quietly deleting
+    nothing - harmless until the first time a type is removed from `BuildData.ps1`
+  - [x] Verified by the check that makes this shape of change safe: generated output is
+    byte-identical across all 115 files
+  - [x] Every `.cs` file in the repo is now file-scoped too - 265 of them, the last three being
+    `ItemComparison.cs`, `ItemComparisonList.cs` and `IsBetweenBoundsType.cs`
+  - [x] The rename left every doc naming the old `*.cs.template` files, which no longer exist -
+    `README.md`, `recommendations.md`, `docs/Conversion.md`, `docs/Maths.md`, `docs/Validation.md`
+    and `docs/CodeGeneration.md` itself - all six corrected. Nothing in the build, the tests or
+    `dotnet format` reads prose, so a rename needs a grep for the old name to be verified at all
 
 ## NuGet signing
 

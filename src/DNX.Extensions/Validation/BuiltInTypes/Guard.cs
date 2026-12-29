@@ -286,4 +286,248 @@ public static partial class Guard
     {
         IsNotNullOrWhitespace(val, ExpressionExtensions.GetMemberName(exp));
     }
+
+    /// <summary>
+    /// Ensures the value is greater than the specified minimum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="val">The value.</param>
+    /// <param name="min">The minimum.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsGreaterThan<T>(T val, T min, [CallerArgumentExpression(nameof(val))] string paramName = null)
+        where T : IComparable<T>
+    {
+        if (val.CompareTo(min) > 0)
+        {
+            return;
+        }
+
+        throw new ArgumentOutOfRangeException(
+            paramName,
+            val,
+            string.Format("{0} must be greater than {1}",
+                paramName,
+                min
+            )
+        );
+    }
+
+    /// <summary>
+    /// Ensures the expression evaluates to greater than the specified minimum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="exp">The linq expression of the argument to check</param>
+    /// <param name="min">The minimum.</param>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsGreaterThan<T>(Expression<Func<T>> exp, T min)
+        where T : IComparable<T>
+    {
+        IsGreaterThan(exp, exp.Compile().Invoke(), min);
+    }
+
+    /// <summary>
+    /// Ensures the expression and corresponding value evaluates to greater than the specified minimum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="exp">The linq expression of the argument to check</param>
+    /// <param name="val">value of argument in exp</param>
+    /// <param name="min">The minimum.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsGreaterThan<T>(Expression<Func<T>> exp, T val, T min)
+        where T : IComparable<T>
+    {
+        IsGreaterThan(val, min, ExpressionExtensions.GetMemberName(exp));
+    }
+
+    /// <summary>
+    /// Ensures the value is greater than or equal to the specified minimum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="val">The value.</param>
+    /// <param name="min">The minimum.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsGreaterThanOrEqualTo<T>(T val, T min, [CallerArgumentExpression(nameof(val))] string paramName = null)
+        where T : IComparable<T>
+    {
+        if (val.CompareTo(min) >= 0)
+        {
+            return;
+        }
+
+        throw new ArgumentOutOfRangeException(
+            paramName,
+            val,
+            string.Format("{0} must be greater than or equal to {1}",
+                paramName,
+                min
+            )
+        );
+    }
+
+    /// <summary>
+    /// Ensures the expression evaluates to greater than or equal to the specified minimum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="exp">The linq expression of the argument to check</param>
+    /// <param name="min">The minimum.</param>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsGreaterThanOrEqualTo<T>(Expression<Func<T>> exp, T min)
+        where T : IComparable<T>
+    {
+        IsGreaterThanOrEqualTo(exp, exp.Compile().Invoke(), min);
+    }
+
+    /// <summary>
+    /// Ensures the expression and corresponding value evaluates to greater than or equal to the specified minimum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="exp">The linq expression of the argument to check</param>
+    /// <param name="val">value of argument in exp</param>
+    /// <param name="min">The minimum.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsGreaterThanOrEqualTo<T>(Expression<Func<T>> exp, T val, T min)
+        where T : IComparable<T>
+    {
+        IsGreaterThanOrEqualTo(val, min, ExpressionExtensions.GetMemberName(exp));
+    }
+
+    /// <summary>
+    /// Ensures the value is less than the specified maximum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="val">The value.</param>
+    /// <param name="max">The maximum.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsLessThan<T>(T val, T max, [CallerArgumentExpression(nameof(val))] string paramName = null)
+        where T : IComparable<T>
+    {
+        if (val.CompareTo(max) < 0)
+        {
+            return;
+        }
+
+        throw new ArgumentOutOfRangeException(
+            paramName,
+            val,
+            string.Format("{0} must be less than {1}",
+                paramName,
+                max
+            )
+        );
+    }
+
+    /// <summary>
+    /// Ensures the expression evaluates to less than the specified maximum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="exp">The linq expression of the argument to check</param>
+    /// <param name="max">The maximum.</param>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsLessThan<T>(Expression<Func<T>> exp, T max)
+        where T : IComparable<T>
+    {
+        IsLessThan(exp, exp.Compile().Invoke(), max);
+    }
+
+    /// <summary>
+    /// Ensures the expression and corresponding value evaluates to less than the specified maximum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="exp">The linq expression of the argument to check</param>
+    /// <param name="val">value of argument in exp</param>
+    /// <param name="max">The maximum.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsLessThan<T>(Expression<Func<T>> exp, T val, T max)
+        where T : IComparable<T>
+    {
+        IsLessThan(val, max, ExpressionExtensions.GetMemberName(exp));
+    }
+
+    /// <summary>
+    /// Ensures the value is less than or equal to the specified maximum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="val">The value.</param>
+    /// <param name="max">The maximum.</param>
+    /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsLessThanOrEqualTo<T>(T val, T max, [CallerArgumentExpression(nameof(val))] string paramName = null)
+        where T : IComparable<T>
+    {
+        if (val.CompareTo(max) <= 0)
+        {
+            return;
+        }
+
+        throw new ArgumentOutOfRangeException(
+            paramName,
+            val,
+            string.Format("{0} must be less than or equal to {1}",
+                paramName,
+                max
+            )
+        );
+    }
+
+    /// <summary>
+    /// Ensures the expression evaluates to less than or equal to the specified maximum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="exp">The linq expression of the argument to check</param>
+    /// <param name="max">The maximum.</param>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsLessThanOrEqualTo<T>(Expression<Func<T>> exp, T max)
+        where T : IComparable<T>
+    {
+        IsLessThanOrEqualTo(exp, exp.Compile().Invoke(), max);
+    }
+
+    /// <summary>
+    /// Ensures the expression and corresponding value evaluates to less than or equal to the specified maximum
+    /// </summary>
+    /// <typeparam name="T">Any type that can be compared with itself</typeparam>
+    /// <param name="exp">The linq expression of the argument to check</param>
+    /// <param name="val">value of argument in exp</param>
+    /// <param name="max">The maximum.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#endif
+    public static void IsLessThanOrEqualTo<T>(Expression<Func<T>> exp, T val, T max)
+        where T : IComparable<T>
+    {
+        IsLessThanOrEqualTo(val, max, ExpressionExtensions.GetMemberName(exp));
+    }
 }

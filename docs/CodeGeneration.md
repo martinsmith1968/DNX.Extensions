@@ -10,20 +10,21 @@ Reviewed 2026-12-28.
 
 ## How it works today
 
-`BuildAll.ps1`, at the repository root, finds every `*.template` file, loads the `BuildData.ps1`
+`BuildAll.ps1`, at the repository root, finds every `*.Template.cs` file, loads the `BuildData.ps1`
 sitting beside it, and writes one output file per entry in that script's `$build_data` hashtable.
 
 | Template | Generates | Files |
 | --- | --- | ---: |
-| `src/.../Conversion/BuiltInTypes/ConvertExtensions.cs.template` | `Convert{Type}Extensions.generated.cs` | 17 |
-| `src/.../Maths/BuiltInTypes/MathsExtensions.cs.template` | `Maths{Type}Extensions.generated.cs` | 16 |
-| `src/.../Validation/BuiltInTypes/GuardBuiltInTypes.cs.template` | `Guard{Type}Extensions.generated.cs` | 16 |
-| `tests/.../Conversion/BuiltInTypes/ConvertExtensionsTests.cs.template` | `Convert{Type}ExtensionsTests.generated.cs` | 17 |
-| `tests/.../Conversion/BuiltInTypes/TestsDataSource/...` | `Convert{Type}ExtensionsTestsDataSource.generated.cs` | 17 |
-| `tests/.../Maths/BuiltInTypes/MathsExtensionsTests.cs.template` | `Maths{Type}ExtensionsTests.generated.cs` | 16 |
-| `tests/.../Maths/BuiltInTypes/TestsDataSource/...` | `Maths{Type}ExtensionsTestsDataSource.generated.cs` | 16 |
+| `src/.../Conversion/BuiltInTypes/ConvertExtensions.Template.cs` | `Convert{Type}Extensions.generated.cs` | 17 |
+| `src/.../Maths/BuiltInTypes/MathsExtensions.Template.cs` | `Maths{Type}Extensions.generated.cs` | 16 |
+| `src/.../Validation/BuiltInTypes/GuardBuiltInTypes.Template.cs` | `Guard{Type}Extensions.generated.cs` | 16 |
+| `tests/.../Conversion/BuiltInTypes/ConvertExtensionsTests.Template.cs` | `Convert{Type}ExtensionsTests.generated.cs` | 17 |
+| `tests/.../Conversion/BuiltInTypes/TestsDataSource/ConvertExtensionsTestsDataSource.Template.cs` | `Convert{Type}ExtensionsTestsDataSource.generated.cs` | 17 |
+| `tests/.../Maths/BuiltInTypes/MathsExtensionsTests.Template.cs` | `Maths{Type}ExtensionsTests.generated.cs` | 16 |
+| `tests/.../Maths/BuiltInTypes/TestsDataSource/MathsExtensionsTestsDataSource.Template.cs` | `Maths{Type}ExtensionsTestsDataSource.generated.cs` | 16 |
 
-115 files and roughly 21,700 lines in total - 9,479 under `src`, 12,263 under `tests`.
+115 files and roughly 18,500 lines in total - 6,231 under `src`, 12,263 under `tests`. The `src`
+figure was 10,103 until item 1 below removed the generated comparison families.
 
 The engine is `Update-TagsInText`: a regex replace of `#Key#` with the matching value from the
 hashtable. That is the whole of it. There are no expressions, no conditionals and no loops.
@@ -38,8 +39,9 @@ Worth stating plainly, because most proposals to re-platform code generation qui
 1. **There is no drift.** The CI check means a template edit without a regeneration cannot ship.
    This is the correctness guarantee that source generators are usually adopted to obtain, and it is
    already in place.
-2. **The output is reviewable.** 304 of the 329 public methods on `Guard` are generated; because
-   they are checked in, a pull request that changes the public API shows it as a diff.
+2. **The output is reviewable.** 112 of the 149 public methods on `Guard` are generated - it was
+   304 of 329 before item 1 - and because they are checked in, a pull request that changes the
+   public API shows it as a diff.
 3. **No tooling dependency.** No IDE, no `dotnet tool`, no build-time package. `pwsh` and nothing
    else, behaving identically on both CI runners.
 4. **Any generated file can just be read**, by anyone, for the type they care about.
@@ -51,9 +53,9 @@ All three symptoms trace back to the engine having no logic.
 ### Dead branches in every generated file
 
 Per-type variation has to be smuggled past a substitution-only engine, so each template opens with
-`#define SomeTag#Name#` and then branches on it. The branch *for every type* lands in the file *for
+`#define SomeTag__Name__` and then branches on it. The branch *for every type* lands in the file *for
 every type*. The worst case is
-`tests/.../TestsDataSource/ConvertExtensionsTestsDataSource.cs.template`: 252 lines carrying 34
+`tests/.../TestsDataSource/ConvertExtensionsTestsDataSource.Template.cs`: 252 lines carrying 34
 preprocessor directives, generating 17 files that each contain all 17 types' data blocks, 16 of
 them inert.
 
@@ -63,27 +65,40 @@ The sharper symptom. Because a template cannot evaluate anything, facts that are
 generating end up as runtime string comparisons against the type's own name:
 
 ```csharp
-// ConvertExtensionsTestsDataSource.cs.template
+// ConvertExtensionsTestsDataSource.Template.cs
 private static readonly bool IsSigned = !(
-    "#Type#".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-    || "#Type#".Equals("byte", StringComparison.OrdinalIgnoreCase)
+    "__Type__".StartsWith("U", StringComparison.OrdinalIgnoreCase)
+    || "__Type__".Equals("byte", StringComparison.OrdinalIgnoreCase)
     );
 ```
 
 Whether `uint` is signed is known before a single line is written.
 
-### No syntax highlighting while editing a template
+### No syntax highlighting while editing a template - fixed
 
-A `.cs.template` file is not a `.cs` file, so the editor treats it as plain text. This is the
-day-to-day irritation, and the one that has driven past attempts to change engine.
+A `.cs.template` file was not a `.cs` file, so the editor treated it as plain text. This was the
+day-to-day irritation, and the one that had driven past attempts to change engine. Fixed by item 4
+below.
 
 ## Direction
 
 In priority order. The first item is worth more than any change of engine.
 
-### 1. Generate less
+### 1. Generate less - DONE
 
-Much of the generated surface does not need generating at all. A single generic method constrained
+Implemented. `Guard`'s four comparison checks are now one generic method each; the per-type
+generation of them is gone. Measured effect:
+
+| | Before | After |
+| --- | ---: | ---: |
+| `Guard` public static methods | 329 | 149 |
+| of which generated | 304 | 112 (all `IsBetween`) |
+| Generated lines under `src` | 10,103 | 6,231 |
+
+`IsBetween` stays generated: it has no BCL equivalent, and its message text needs
+`Maths{Type}Extensions.GetLowerBound` / `GetUpperBound` per type.
+
+Much of the generated surface did not need generating at all. A single generic method constrained
 to `IComparable<T>` replaces the whole comparison family:
 
 ```csharp
@@ -95,8 +110,8 @@ Verified to compile against all 16 generated types - `Guid` and `BigInteger` inc
 `netstandard2.0`, `net8.0` and `net10.0` with `TreatWarningsAsErrors`. `IComparable<T>` is in
 netstandard2.0, so this needs no generic math, no `INumber<T>` and no per-target API split.
 
-That collapses 192 generated `Guard` comparison methods into 4, and the same applies to the `Maths`
-`IsBetween` / `GetLowerBound` / `GetUpperBound` family. Three consequences:
+That collapses the 192 generated `Guard` comparison methods - 4 checks x 3 call shapes x 16 types -
+into 12. Three consequences:
 
 - `Guid` ordering moves to `Guid.CompareTo`. This has **already happened**, separately: the
   benchmarking below turned up a defect in the old ordering, and it was fixed on its own merits in
@@ -157,13 +172,29 @@ Before it, the generated code compared Guids by converting through `ToBigInteger
 | Generic, `IComparable<Guid>` | 2.0711 ns | - |
 
 Fixing the ordering defect also removed the allocation, and with it the one measurable advantage the
-generic form had. The remaining case for the collapse is therefore **entirely about deleting 192
-methods**, not about speed.
+generic form had. The case for the collapse was therefore **entirely about deleting 192 methods**,
+not about speed - and on that basis it was done. See the status note at the top of item 1.
 
 This does not remove generation altogether: `Conversion` genuinely needs per-type code, because the
 parse APIs differ per type, and the test data sources need per-type data.
 
-### 2. Snippet values, for small per-type differences
+### 2. Snippet values, for small per-type differences - NO LONGER APPLICABLE
+
+**Item 1 consumed the only candidate.** The illustration below was the `Guard` comparison branch,
+and those methods no longer exist. Of the two per-type branches left in the templates, neither is a
+small expression difference:
+
+- `MathsExtensions.Template.cs` - `Guid` has no comparison *operators*, so the difference is the
+  *shape* of eight comparisons plus two bound selections (`value.CompareTo(x) >= 0` against
+  `value >= x`), not a substitutable fragment. Expressing it as snippet values would take ten tags
+  carrying hard-coded variable names. The better answer is to drop the branch and use `CompareTo`
+  for every type, which is item 1's principle rather than this one - see the note under item 3.
+- `ConvertExtensions.Template.cs` - the `DateTime` branch is a different parse implementation
+  altogether (nine lines against four), which is squarely item 3.
+
+The technique is still right for what it describes, so it is kept on record below for the next time
+a small per-type difference appears.
+
 
 The engine already substitutes any key from the hashtable, and a value may perfectly well be a
 fragment of C# rather than a type name. Nothing in `BuildAll.ps1` has to change.
@@ -188,32 +219,61 @@ there is no highlighting and no indentation help at all. That is worse than the 
 
 ### 3. Generation-time conditionals, for large per-type blocks
 
+Now the only remaining item for the templates, and it covers both surviving branches: the `DateTime`
+parse in `ConvertExtensions.Template.cs` and the `Guid` comparisons in
+`MathsExtensions.Template.cs`.
+
+For `Maths` there is a second option worth deciding between first: make the comparison uniform by
+using `CompareTo` for all 16 types, which removes the branch rather than hiding it. Verified cost of
+doing so - it changes behaviour only where `NaN` is used as a *bound*, not as the value:
+
+| Call | Operators (today) | `CompareTo` |
+| --- | --- | --- |
+| `double.NaN.IsBetween(1, 10)` | `false` | `false` |
+| `5.0.IsBetween(double.NaN, 10)` | `false` | **`true`** |
+| `5.0.IsBetween(1, double.NaN)` | `false` | `false` |
+| `GetLowerBound(double.NaN, 10, true)` | `10` | **`NaN`** |
+| `GetUpperBound(double.NaN, 10, true)` | `10` | `10` |
+
+
 For the test data sources, keep the branches but stop emitting the dead ones: teach `BuildAll.ps1`
 to evaluate `#if` / `#elif` / `#else` / `#endif` itself against the type being generated, and write
 out only the matching branch. Templates keep exactly the shape they have now, generated files shrink
 to their own data, and it is a small amount of PowerShell rather than a new dependency.
 
-### 4. Templates as valid C#, for highlighting
+### 4. Templates as valid C#, for highlighting - DONE
 
-Rename `GuardBuiltInTypes.cs.template` to `GuardBuiltInTypes.Template.cs`, exclude it from
-compilation with `<Compile Remove="**/*.Template.cs" />`, and express the placeholders as valid C#
-identifiers resolved by `using` aliases in a header block at the top of the template, rather than as
-`#Tag#` markers that break the parser:
+Implemented, and the reason the symptom above is marked fixed. Each template was renamed from
+`X.cs.template` to `X.Template.cs` and excluded from compilation with
+`<Compile Remove="**/*.Template.cs" />`, so MSBuild ignores it while the editor sees C#.
+
+Placeholders moved from `#Type#` / `#Name#` to `__Type__` / `__Name__`, which are valid C# identifier
+fragments - `Maths__Name__Extensions` parses as an identifier where `Maths#Name#Extensions` did not.
+The engine needed no change for that: `BuildData.ps1` already chose the delimiters, and now sets them
+to `__`.
+
+Each template opens with a block of `using` aliases that give the placeholders something to resolve
+to while editing, including the cross-references between generated families:
 
 ```csharp
-// --- template header: stripped during generation ---
-using TYPE = System.Int32;
-using MathsNAMEExtensions = DNX.Extensions.Maths.BuiltInTypes.MathsInt32Extensions;
-// --- end template header ---
+// <template-only>
+using __Type__ = System.Int32;
+using Maths__Name__Extensions = DNX.Extensions.Maths.BuiltInTypes.MathsInt32Extensions;
+// </template-only>
 
-public static void IsGreaterThan(TYPE val, TYPE min, string paramName = null)
+public static void IsGreaterThan(__Type__ val, __Type__ min, string paramName = null)
 ```
 
-Generation then replaces `TYPE` with `int` and `NAME` with `Int32` on a word boundary, and drops the
-header block. Both halves verified: `<Compile Remove="**/*.Template.cs" />` excludes the file from
-the build cleanly, and a template in this shape compiles as real C# with no errors or warnings - so
-any editor parses and highlights it, and the aliases make even the cross-references to *other*
-generated classes resolve while editing.
+`Remove-TemplateOnlyBlocks` in `BuildAll.ps1` strips that block during generation, since after
+substitution it would read `using int = System.Int32;`.
+
+One latent bug had to be fixed first: the output-filename substitution was the only call not passing
+the configured delimiters, so it silently used the `#` defaults. With `__` delimiters that would have
+left the "remove previous generated files" wildcard unexpanded, quietly deleting nothing - harmless
+until the first time a type is removed from `BuildData.ps1`.
+
+Verified by the check that makes a change of this shape safe: generated output is **byte-identical**
+across all 115 files.
 
 This is strictly better than the T4 route for the same problem: a `.tt` file is never valid C#.
 
@@ -233,7 +293,7 @@ before rejecting the approach rather than after:
   migrating to `IIncrementalGenerator`.
 
 Rejected because the checked-in output is wanted, not merely tolerated: it is what makes a public
-API change show up as a diff in a pull request, across a surface where 304 of the 329 methods on
+API change show up as a diff in a pull request, across a surface where 112 of the 149 methods on
 `Guard` are generated. The drift correctness that generators buy is already covered by the CI check.
 Against that, a generator adds a Roslyn version to pin, `EmitCompilerGeneratedFiles` to debug
 through, and a public API that exists nowhere in the repository.

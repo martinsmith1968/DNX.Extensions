@@ -9,7 +9,7 @@ folder/namespace mismatch is intentional and has been left as-is. The two hand-w
 
 ## Convert{Type}Extensions classes (generated)
 
-`ConvertExtensions.cs.template` is processed by `BuildAll.ps1` (using the type list in
+`ConvertExtensions.Template.cs` is processed by `BuildAll.ps1` (using the type list in
 `BuildData.ps1`) to produce one `Convert{Type}Extensions` static class per built-in type - 17 in
 total: Bool, Byte, SByte, Int16, UInt16, Int32, UInt32, Int64, UInt64, Float, Double, Decimal,
 DateTime, DateTimeOffset, TimeSpan, Guid, BigInteger. Each generated class (e.g.

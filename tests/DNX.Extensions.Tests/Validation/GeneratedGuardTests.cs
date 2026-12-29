@@ -38,7 +38,12 @@ public class GeneratedGuardTests
     [MemberData(nameof(GuardedTypeData))]
     public void Every_generated_guard_overload_accepts_valid_values(Type valueType)
     {
-        foreach (var method in GetGuardMethods(valueType))
+        var methods = GetGuardMethods(valueType).ToList();
+
+        // 4 comparisons x 2 expression arities, plus 4 IsBetween arities
+        Assert.Equal(12, methods.Count);
+
+        foreach (var method in methods)
         {
             InvokeGuard(method, valueType, valid: true);
         }
@@ -99,33 +104,46 @@ public class GeneratedGuardTests
         }
     }
 
+    private static readonly string[] ComparisonAndRangeNames =
+    [
+        "IsGreaterThan",
+        "IsGreaterThanOrEqualTo",
+        "IsLessThan",
+        "IsLessThanOrEqualTo",
+        "IsBetween"
+    ];
+
     private static IEnumerable<MethodInfo> GetGuardMethods(Type valueType)
-    {
-        return typeof(Guard)
-            .GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .Where(method =>
-                method.DeclaringType == typeof(Guard) &&
-                method.Name is "IsGreaterThan" or
-                    "IsGreaterThanOrEqualTo" or
-                    "IsLessThan" or
-                    "IsLessThanOrEqualTo" or
-                    "IsBetween" &&
-                method.GetParameters()[0].ParameterType == typeof(Expression<>).MakeGenericType(
-                    typeof(Func<>).MakeGenericType(valueType)));
-    }
+        => GuardMethodsTakingFirstParameterOf(
+            typeof(Expression<>).MakeGenericType(typeof(Func<>).MakeGenericType(valueType)),
+            valueType);
 
     private static IEnumerable<MethodInfo> GetValueGuardMethods(Type valueType)
+        => GuardMethodsTakingFirstParameterOf(valueType, valueType);
+
+    /// <summary>
+    /// The four comparisons are a single generic method each, constrained to
+    /// <see cref="IComparable{T}"/>, so they have to be closed over the type under test before their
+    /// parameters can be matched. <c>IsBetween</c> is still generated once per type.
+    /// </summary>
+    private static IEnumerable<MethodInfo> GuardMethodsTakingFirstParameterOf(Type firstParameterType, Type valueType)
     {
-        return typeof(Guard)
-            .GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .Where(method =>
-                method.DeclaringType == typeof(Guard) &&
-                method.Name is "IsGreaterThan" or
-                    "IsGreaterThanOrEqualTo" or
-                    "IsLessThan" or
-                    "IsLessThanOrEqualTo" or
-                    "IsBetween" &&
-                method.GetParameters()[0].ParameterType == valueType);
+        foreach (var method in typeof(Guard).GetMethods(BindingFlags.Public | BindingFlags.Static))
+        {
+            if (method.DeclaringType != typeof(Guard) || !ComparisonAndRangeNames.Contains(method.Name))
+            {
+                continue;
+            }
+
+            var candidate = method.IsGenericMethodDefinition
+                ? method.MakeGenericMethod(valueType)
+                : method;
+
+            if (candidate.GetParameters()[0].ParameterType == firstParameterType)
+            {
+                yield return candidate;
+            }
+        }
     }
 
     private static void InvokeValueGuard(MethodInfo method, Type valueType, bool valid)

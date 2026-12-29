@@ -17,7 +17,7 @@ original analysis have since been resolved (see "Resolved" below); the open item
   `ArgumentException`). Every other array method in the file guards its arguments with `Guard`.
   Documented as-is in the XML docs for now, rather than changed - tightening it would alter which
   exception callers see.
-- The `BuildData.ps1` → `.template` → `*.generated.cs` pipeline (Convert/Maths/Guard built-in-type
+- The `BuildData.ps1` → `*.Template.cs` → `*.generated.cs` pipeline (Convert/Maths/Guard built-in-type
   families, plus their test-data counterparts) generates files that each carry **every** type's
   dead `#if`/`#elif` branches, not just their own - adding a type means touching a shared template
   and N generated files. Reviewed in full on 2026-12-28; see

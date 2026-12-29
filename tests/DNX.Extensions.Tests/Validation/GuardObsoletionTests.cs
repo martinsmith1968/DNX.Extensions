@@ -123,20 +123,24 @@ public class GuardObsoletionTests
     }
 
     [Fact]
-    public void Guid_comparisons_are_deprecated_like_every_other_type()
+    public void Comparison_checks_are_a_single_generic_method_each()
     {
-        // Guard used to order Guids through ToBigInteger() and the BCL through IComparable<Guid>,
-        // so the Guid overloads were deliberately left undeprecated. Both now order through
-        // IComparable<Guid>, so they agree and the carve-out is gone.
-        var methods = GuardMethods(DeprecatedComparisonNames)
-            .Where(m => SubjectType(m) == typeof(Guid))
-            .ToList();
+        // These were 192 generated methods - 4 checks x 3 call shapes x 16 types - before the
+        // IComparable<T> constraint let one method cover every type, Guid included.
+        var methods = GuardMethods(DeprecatedComparisonNames).ToList();
 
-        methods.ShouldNotBeEmpty();
+        methods.Count.ShouldBe(12, "4 checks x 3 call shapes, generic over T");
 
         foreach (var method in methods)
         {
-            Obsoletion(method).ShouldNotBeNull($"{method} should be deprecated");
+            method.IsGenericMethodDefinition.ShouldBeTrue($"{method}");
+
+            var typeParameters = method.GetGenericArguments();
+            typeParameters.Length.ShouldBe(1, $"{method}");
+
+            typeParameters[0]
+                .GetGenericParameterConstraints()
+                .ShouldContain(typeof(IComparable<>).MakeGenericType(typeParameters[0]), $"{method}");
         }
     }
 
