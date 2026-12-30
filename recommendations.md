@@ -30,8 +30,12 @@ original analysis have since been resolved (see "Resolved" below); the open item
   `IO.PathExtensions.CombineWith`, `Guard.IsNotNullOrEmpty`, the `Retry` delegates) have
   null-handling behavior that nullable annotations would make self-documenting at the call site.
   A bigger, cross-cutting change - not a quick win.
-- `BuildAll.ps1` has unexplained fixed `Start-Sleep` calls and bare-string `throw`s
-  (`BuildAll.ps1:70,84,88,99,111`).
+- The `IsSigned` / `HasDecimalPlaces` / `UsesExponentApproximations` flags in
+  `ConvertExtensionsTestsDataSource.Template.cs` are still computed at *runtime*, by comparing the
+  type's own name as a string (`"__Type__".StartsWith("U", ...)`). Whether `uint` is signed is
+  settled before a line is generated. Now that `BuildAll.ps1` can resolve conditionals, these could
+  become generation-time values, but they are test-data flags only and nothing depends on the
+  distinction being cheap.
 - Two tests assert that something has *not* happened after a fixed wait, so on a slow runner they
   pass without exercising the behaviour at all - `ProducerConsumerQueueTests.cs:242`
   (`Thread.Sleep(50)` then `processed.IsSet.ShouldBeFalse()`) and `TaskExtensionsTests.cs:123`
@@ -45,6 +49,18 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ## Resolved
 
+- **`BuildAll.ps1` had unexplained fixed `Start-Sleep` calls** - two of them, 100ms each, run once
+  per template and once per generated file: 122 sleeps, 12.2 of the 16.1 seconds a full run took.
+  They were added to work around generated files occasionally being written as zero bytes. The cause
+  was never identified, and could not be reproduced now: 10 full runs with the sleeps removed, plus
+  2,000 iterations each of reading a template straight after deleting the generated files beside it,
+  writing and immediately re-measuring, and deleting then recreating the same path - no failures.
+  Note also that one of the sleeps sat *after* the template read, where it could not have prevented a
+  bad read, and that the issue reportedly survived two different write APIs.
+  Rather than keep a timing-based hope, the failure is now detected: the template read is checked for
+  emptiness, which is the one thing that silently produces a directory of zero byte files, and every
+  write is verified against its expected byte count, retried once, then raised with the path and both
+  counts. A full run is 2.7 seconds. Bare-string `throw`s became typed exceptions at the same time.
 - **`ArrayExtensions` shipped with no XML docs**, behind a file-level `#pragma warning disable 1591`
   - the only file in `src/` that did this, and invisible to CI because `CS1591` is suppressed
   project-wide. All five methods are now documented (including the `ArgumentNullException` that

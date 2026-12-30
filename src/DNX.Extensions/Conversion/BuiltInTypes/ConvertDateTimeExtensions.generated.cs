@@ -1,4 +1,3 @@
-#define ConvertDateTimeExtensions
 
 using System;
 using System.Globalization;
@@ -25,7 +24,6 @@ public static class ConvertDateTimeExtensions
     {
         DateTime result;
 
-#if ConvertDateTimeExtensions
         var flags = DateTimeStyles.AssumeUniversal;
         if (!string.IsNullOrEmpty(text) && text.TrimEnd().EndsWith("Z"))
         {
@@ -36,12 +34,6 @@ public static class ConvertDateTimeExtensions
         {
             throw new ConversionException(text, "Unable to convert value to DateTime", typeof(DateTime));
         }
-#else
-        if (!DateTime.TryParse(text, out result))
-        {
-            throw new ConversionException(text, "Unable to convert value to DateTime", typeof(DateTime));
-        }
-#endif
 
         return result;
     }

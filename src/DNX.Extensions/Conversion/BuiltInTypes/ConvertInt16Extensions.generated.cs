@@ -1,4 +1,3 @@
-#define ConvertInt16Extensions
 
 using System;
 using System.Globalization;
@@ -25,23 +24,10 @@ public static class ConvertInt16Extensions
     {
         short result;
 
-#if ConvertDateTimeExtensions
-        var flags = DateTimeStyles.AssumeUniversal;
-        if (!string.IsNullOrEmpty(text) && text.TrimEnd().EndsWith("Z"))
-        {
-            flags |= DateTimeStyles.AdjustToUniversal;
-        }
-
-        if (!DateTime.TryParse(text, CultureInfo.CurrentCulture, flags, out result))
-        {
-            throw new ConversionException(text, "Unable to convert value to DateTime", typeof(DateTime));
-        }
-#else
         if (!short.TryParse(text, out result))
         {
             throw new ConversionException(text, "Unable to convert value to Int16", typeof(short));
         }
-#endif
 
         return result;
     }

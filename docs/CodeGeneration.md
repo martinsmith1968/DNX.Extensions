@@ -23,8 +23,9 @@ sitting beside it, and writes one output file per entry in that script's `$build
 | `tests/.../Maths/BuiltInTypes/MathsExtensionsTests.Template.cs` | `Maths{Type}ExtensionsTests.generated.cs` | 16 |
 | `tests/.../Maths/BuiltInTypes/TestsDataSource/MathsExtensionsTestsDataSource.Template.cs` | `Maths{Type}ExtensionsTestsDataSource.generated.cs` | 16 |
 
-115 files and roughly 18,500 lines in total - 6,231 under `src`, 12,263 under `tests`. The `src`
-figure was 10,103 until item 1 below removed the generated comparison families.
+115 files and roughly 14,600 lines in total - 5,631 under `src`, 9,011 under `tests`. Both figures
+have come down a long way: `src` was 10,103 before item 1 removed the generated comparison families,
+and the total was 18,494 before item 3 stopped emitting the branches that do not apply.
 
 The engine is `Update-TagsInText`: a regex replace of `#Key#` with the matching value from the
 hashtable. That is the whole of it. There are no expressions, no conditionals and no loops.
@@ -50,14 +51,16 @@ Worth stating plainly, because most proposals to re-platform code generation qui
 
 All three symptoms trace back to the engine having no logic.
 
-### Dead branches in every generated file
+### Dead branches in every generated file - fixed
 
-Per-type variation has to be smuggled past a substitution-only engine, so each template opens with
-`#define SomeTag__Name__` and then branches on it. The branch *for every type* lands in the file *for
-every type*. The worst case is
-`tests/.../TestsDataSource/ConvertExtensionsTestsDataSource.Template.cs`: 252 lines carrying 34
-preprocessor directives, generating 17 files that each contain all 17 types' data blocks, 16 of
-them inert.
+Per-type variation had to be smuggled past a substitution-only engine, so each template opens with
+`#define SomeTag__Name__` and branches on it - and the branch *for every type* landed in the file
+*for every type*. The worst case was
+`tests/.../TestsDataSource/ConvertExtensionsTestsDataSource.Template.cs`: a 257 line template
+generating 17 files that each carried all 17 types' data blocks, 16 of them inert.
+
+Fixed by item 3 below. The templates still branch, which is the right place for it; the generated
+files no longer do. That same worst-case file is now 84 lines.
 
 ### Generation-time facts deferred to runtime
 
@@ -217,11 +220,24 @@ This suits single-expression differences. It is a poor fit for large per-type *b
 here-string can hold one, but that moves 200 lines of C# into string literals in a data file, where
 there is no highlighting and no indentation help at all. That is worse than the status quo.
 
-### 3. Generation-time conditionals, for large per-type blocks
+### 3. Generation-time conditionals, for large per-type blocks - DONE
 
-Now the only remaining item for the templates, and it covers both surviving branches: the `DateTime`
-parse in `ConvertExtensions.Template.cs` and the `Guid` comparisons in
-`MathsExtensions.Template.cs`.
+Implemented as `Resolve-TemplateConditionals` in `BuildAll.ps1`. The templates keep their `#if` /
+`#elif` / `#else` / `#endif` blocks; the generator evaluates them against the type being generated
+and emits only the branch that applies.
+
+How it tells a generation-time condition from a compile-time one: a template declares its symbol on
+the first line as `#define <something>__Name__`, so substituting that line with every `Name` in the
+build data gives the complete set of generation-time symbols. A condition naming one of those is
+resolved and removed; anything else - `NET8_0_OR_GREATER` and the like - is emitted untouched, since
+the C# compiler evaluates it per target framework. The `#define` itself is dropped, having existed
+only to drive the conditionals.
+
+Measured effect: generated output falls from 18,494 lines to 14,642, a 21% reduction, with the
+behaviour unchanged - the same 12,630 tests pass, and regeneration remains idempotent.
+
+The remaining per-type branches are in the templates where they belong: the `DateTime` parse in
+`ConvertExtensions.Template.cs` and the `Guid` comparisons in `MathsExtensions.Template.cs`.
 
 For `Maths` there is a second option worth deciding between first: make the comparison uniform by
 using `CompareTo` for all 16 types, which removes the branch rather than hiding it. Verified cost of

@@ -227,13 +227,20 @@ current pipeline gets right and must not lose.
     altogether, nine lines against four - squarely item 3
   - The technique is kept on record in `docs/CodeGeneration.md` for the next small per-type
     difference that does fit it
-- [ ] **3. Generation-time conditionals** for large per-type blocks (the test data sources): have
-  `BuildAll.ps1` evaluate `#if` / `#elif` / `#else` itself and emit only the matching branch, so the
-  dead branches never reach the generated file. Templates keep their current shape
-  - Sequenced deliberately (2026-12-28): its own piece of work. Now the only remaining template
-    item, and it covers both surviving branches - the `DateTime` parse in Convert and the `Guid`
-    comparisons in Maths. For Maths, decide first between stripping the branch and removing it
-    altogether via uniform `CompareTo` (see item 2 for the measured `NaN` consequence)
+- [x] **3. Generation-time conditionals** for large per-type blocks - `Resolve-TemplateConditionals`
+  in `BuildAll.ps1` evaluates `#if` / `#elif` / `#else` / `#endif` against the type being generated
+  and emits only the branch that applies. Templates keep their shape; the generated files no longer
+  carry the other types' branches
+  - Generation-time symbols are told apart from compile-time ones by the `#define <x>__Name__` on a
+    template's first line: substituting it with every `Name` gives the full set. A condition naming
+    one of those is resolved and removed; `NET8_0_OR_GREATER` and anything else passes through
+    untouched, because the C# compiler evaluates it per target framework
+  - Generated output: 18,494 lines down to 14,642, a 21% reduction, with no behaviour change - the
+    same 12,630 tests pass and regeneration stays idempotent. The worst case, a 257 line template
+    that produced 17 files each carrying all 17 data blocks, now produces 84 lines
+  - The `Maths` `Guid` question is now **optional** rather than forced: the dead branch no longer
+    ships, so unifying on `CompareTo` would only be about semantics. Left alone - it would change
+    behaviour where `NaN` is a bound, for no remaining structural gain
 - [x] **4. Templates as valid C#** for syntax highlighting (PR #33). The seven templates are renamed
   `X.cs.template` -> `X.Template.cs` and excluded with `<Compile Remove="**/*.Template.cs" />`;
   placeholders are now `__Type__` / `__Name__`, valid C# identifier fragments, so
