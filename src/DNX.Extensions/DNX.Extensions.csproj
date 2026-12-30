@@ -17,11 +17,18 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- CS1591: missing XML comment for publicly visible type or member -->
     <!--
-      DNXE001 / DNXE002: this library's own deprecations (see Obsoletions.cs). The library keeps
-      calling its own Guard checks deliberately - one source has to compile for netstandard2.0,
-      which has no BCL replacement - so the warning is only meaningful to consumers.
+      DNXE001 / DNXE002 / DNXE003: this library's own deprecations (see Obsoletions.cs). The library
+      keeps calling its own Guard checks deliberately - one source has to compile for netstandard2.0,
+      which has no BCL replacement - and the expression overloads delegate to one another, so the
+      warnings are only meaningful to consumers.
     -->
-    <NoWarn>$(NoWarn);CS1591;DNXE001;DNXE002</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;DNXE001;DNXE002;DNXE003</NoWarn>
+    <!--
+      netstandard2.0's ObsoleteAttribute predates DiagnosticId, so DNXE003 does not exist as an id
+      on that target and the expression overloads warn as plain CS0618 there instead. Suppressed for
+      this target only, so an obsoletion warning on net8.0+ is still reported by its own id.
+    -->
+    <NoWarn Condition="'$(TargetFramework)' == 'netstandard2.0'">$(NoWarn);CS0618</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup>

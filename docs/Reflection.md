@@ -77,6 +77,12 @@ string `"someParameter"` for use as the `ParamName` of the exception it throws -
 `Guard.IsNotNull(() => value)` can report a meaningful parameter name without the caller having
 to pass it as a separate string.
 
+Those expression overloads are deprecated from v3.2 ([DNXE003](Validation.md#DNXE003)) in favour of
+`Guard.IsNotNull(value)`, which gets the name from `[CallerArgumentExpression]` at compile time
+instead. `GetMemberName` is not deprecated - it is still what the expression overloads use, and it
+remains useful in its own right. The `Guard` calls below are written in the expression form
+deliberately, because that is the shape this page is about.
+
 | Method Name | Parameters | Description |
 | --- | --- | --- |
 | IsMemberExpression\<T\> | `Expression<Func<T>>` exp | `true` if the expression body is a `MemberExpression` (a field/property access, or a captured local variable) |

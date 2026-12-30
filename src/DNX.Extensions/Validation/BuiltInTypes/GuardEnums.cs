@@ -35,6 +35,17 @@ public static partial class Guard
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="exp">The exp.</param>
+    /// <remarks>
+    /// Prefer the value form, which captures the argument name with
+    /// <c>[CallerArgumentExpression]</c> at compile time. This overload compiles a fresh lambda
+    /// on every call - measured at ~104,000 ns and ~4,351 B per guard clause, against
+    /// sub-nanosecond and no allocation for the value form. See <c>docs/Validation.md</c>.
+    /// </remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardExpressionForm, false, DiagnosticId = Obsoletions.GuardExpressionFormDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#else
+    [Obsolete(Obsoletions.GuardExpressionForm)]
+#endif
     public static void IsValidEnum<T>(this Expression<Func<T>> exp)
         where T : struct, Enum
     {
@@ -48,6 +59,18 @@ public static partial class Guard
     /// <param name="exp">The exp.</param>
     /// <param name="val">The value.</param>
     /// <exception cref="ArgumentException"></exception>
+    /// <remarks>
+    /// Prefer the value form, which captures the argument name with
+    /// <c>[CallerArgumentExpression]</c> at compile time. This overload does not compile
+    /// <paramref name="exp"/>, so it avoids the ~104,000 ns the single-argument form costs, but
+    /// the caller still allocates an expression tree and the name is read by reflection.
+    /// See <c>docs/Validation.md</c>.
+    /// </remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardExpressionFormWithValue, false, DiagnosticId = Obsoletions.GuardExpressionFormDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#else
+    [Obsolete(Obsoletions.GuardExpressionFormWithValue)]
+#endif
     public static void IsValidEnum<T>(this Expression<Func<T>> exp, T val)
         where T : struct, Enum
     {
@@ -88,6 +111,17 @@ public static partial class Guard
     /// <typeparam name="T"></typeparam>
     /// <param name="exp">The exp.</param>
     /// <param name="allowed">The allowed.</param>
+    /// <remarks>
+    /// Prefer the value form, which captures the argument name with
+    /// <c>[CallerArgumentExpression]</c> at compile time. This overload compiles a fresh lambda
+    /// on every call - measured at ~104,000 ns and ~4,351 B per guard clause, against
+    /// sub-nanosecond and no allocation for the value form. See <c>docs/Validation.md</c>.
+    /// </remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardExpressionForm, false, DiagnosticId = Obsoletions.GuardExpressionFormDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#else
+    [Obsolete(Obsoletions.GuardExpressionForm)]
+#endif
     public static void IsEnumOneOf<T>(this Expression<Func<T>> exp, params T[] allowed)
         where T : struct, Enum
     {
@@ -100,6 +134,17 @@ public static partial class Guard
     /// <typeparam name="T"></typeparam>
     /// <param name="exp">The exp.</param>
     /// <param name="allowed">The allowed.</param>
+    /// <remarks>
+    /// Prefer the value form, which captures the argument name with
+    /// <c>[CallerArgumentExpression]</c> at compile time. This overload compiles a fresh lambda
+    /// on every call - measured at ~104,000 ns and ~4,351 B per guard clause, against
+    /// sub-nanosecond and no allocation for the value form. See <c>docs/Validation.md</c>.
+    /// </remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardExpressionForm, false, DiagnosticId = Obsoletions.GuardExpressionFormDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#else
+    [Obsolete(Obsoletions.GuardExpressionForm)]
+#endif
     public static void IsEnumOneOf<T>(this Expression<Func<T>> exp, IList<T> allowed)
         where T : struct, Enum
     {
@@ -114,6 +159,18 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="allowed">The allowed.</param>
     /// <exception cref="ArgumentException"></exception>
+    /// <remarks>
+    /// Prefer the value form, which captures the argument name with
+    /// <c>[CallerArgumentExpression]</c> at compile time. This overload does not compile
+    /// <paramref name="exp"/>, so it avoids the ~104,000 ns the single-argument form costs, but
+    /// the caller still allocates an expression tree and the name is read by reflection.
+    /// See <c>docs/Validation.md</c>.
+    /// </remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardExpressionFormWithValue, false, DiagnosticId = Obsoletions.GuardExpressionFormDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#else
+    [Obsolete(Obsoletions.GuardExpressionFormWithValue)]
+#endif
     public static void IsEnumOneOf<T>(this Expression<Func<T>> exp, T val, IList<T> allowed)
         where T : struct, Enum
     {

@@ -156,12 +156,30 @@ angle here, and nothing further coming that would change the calculus.
     deprecated at all, having no BCL equivalent
   - `tests/DNX.Extensions.Tests/Validation/GuardObsoletionTests.cs` pins all of the above by
     reflection, so a regeneration that drops the attributes fails the build rather than shipping
-- [ ] The expression overloads still carry no per-method performance warning in their XML docs. The
-  class-level `<remarks>` on `Guard` now says to prefer the value form and points at
-  `docs/Validation.md`, which has the measured numbers; whether each of the ~30 expression overloads
-  should repeat it is still open. Related: whether they should be `[Obsolete]` in their own right
-  (superseded by the value form on *every* TFM, not just `net8.0+`) - a separate question from the
-  BCL overlap, and a noisier one, since it would warn at every remaining expression-form call site
+- [x] **Decided 2026-12-30: both. The expression overloads carry the performance warning per method,
+  and are `[Obsolete]` as DNXE003 in their own right** - on every target framework, not just
+  `net8.0+`, because the value form supersedes them everywhere. 89 methods: 25 hand-written, plus 4
+  `IsBetween` overloads for each of the 16 built-in types
+  - The cost differs by overload and the message says which one you hit: the single-argument forms
+    call `exp.Compile()` per call (~104,000 ns, ~4,351 B); the `(exp, val)` forms do not compile the
+    expression at all, but the caller still allocates the tree and the name is read by reflection
+  - DNXE003 is **not stacked** on top of DNXE001 / DNXE002 - `[Obsolete]` is not `AllowMultiple`, so
+    an expression overload of a BCL-covered check carries DNXE003 alone. That makes the migration a
+    ladder, each rung warned once and suppressible on its own: `Guard.IsNotNull(() => x)` points at
+    `Guard.IsNotNull(x)`, which on `net8.0+` points at `ArgumentNullException.ThrowIfNull`
+  - `netstandard2.0` reports it as plain `CS0618`: its `ObsoleteAttribute` predates `DiagnosticId`
+    and `UrlFormat`, which arrived in .NET 5. Same deprecation and same message, no id to suppress
+    by - which is a real limitation of applying this one on every TFM, and is documented as such.
+    The library's own `netstandard2.0` build needs `CS0618` in `NoWarn` for that target because the
+    expression overloads delegate to one another; the `net8.0+` builds suppress DNXE003 by id
+  - Verified against a scratch project multi-targeting `netstandard2.0;net8.0;net10.0`, the same
+    check used for DNXE001 / DNXE002: an expression call warns DNXE003 on the two modern TFMs with
+    its doc URL and `CS0618` on `netstandard2.0`, a BCL-covered value call still warns
+    DNXE001 / DNXE002 on `net8.0+` only, and `Guard.IsBetween(val, 1, 10)` warns nowhere
+  - Confirmed the new `<remarks>` reach the generated `.xml` documentation file, not just the source
+  - `GuardObsoletionTests` gained four facts: every expression overload carries DNXE003, the count is
+    89, an expression overload carries *only* DNXE003, and the message matches whether the overload
+    compiles the lambda. The existing DNXE001 / DNXE002 facts now filter to the value form
 - [x] **`Guid` ordering: switched `Guard` and `Maths` to `Guid.CompareTo`** (PR #31). What started as
   a question of taste turned out to be a defect
   - `Guard.IsGreaterThan(Guid.Parse("ffffffff-ffff-ffff-ffff-fffffffffffe"), Guid.Empty)` **threw**,
@@ -193,7 +211,9 @@ current pipeline gets right and must not lose.
   what makes a public API change reviewable as a diff, over a surface where 112 of the 149 methods
   on `Guard` are generated. Verified first that generator-emitted XML docs do reach the `.xml`
   documentation file, so that was not the reason
-  - [ ] Abandon `feature/converters-source-generation` - delete the branch and its worktree
+  - [x] Abandoned `feature/converters-source-generation` - the branch is gone locally and on
+    `origin`, and its worktree is deregistered. An empty `../DNX.Extensions.worktrees/feature/`
+    directory is all that is left
 - [x] **T4: rejected.** `dotnet-t4` 3.0.0 would solve the old Visual-Studio-hosted problems, but
   once the items below are done it buys nothing the current engine does not, beyond editor support -
   which the last item delivers without a new dialect or dependency
