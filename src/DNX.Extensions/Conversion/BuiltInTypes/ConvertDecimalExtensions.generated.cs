@@ -1,4 +1,3 @@
-#define ConvertDecimalExtensions
 
 using System;
 using System.Globalization;
@@ -25,23 +24,10 @@ public static class ConvertDecimalExtensions
     {
         decimal result;
 
-#if ConvertDateTimeExtensions
-        var flags = DateTimeStyles.AssumeUniversal;
-        if (!string.IsNullOrEmpty(text) && text.TrimEnd().EndsWith("Z"))
-        {
-            flags |= DateTimeStyles.AdjustToUniversal;
-        }
-
-        if (!DateTime.TryParse(text, CultureInfo.CurrentCulture, flags, out result))
-        {
-            throw new ConversionException(text, "Unable to convert value to DateTime", typeof(DateTime));
-        }
-#else
         if (!decimal.TryParse(text, out result))
         {
             throw new ConversionException(text, "Unable to convert value to Decimal", typeof(decimal));
         }
-#endif
 
         return result;
     }
