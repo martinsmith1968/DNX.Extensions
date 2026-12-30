@@ -10,19 +10,11 @@ namespace DNX.Extensions.Tests.Conversion.BuiltInTypes.TestsDataSource;
 
 public class ConversionUInt64ExtensionsTestsDataSource
 {
-        private static readonly bool IsSigned = !(
-                                            "ulong".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-                                            || "ulong".Equals("byte", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool HasDecimalPlaces = (
-                                            "ulong".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "ulong".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            || "ulong".Equals("decimal", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool UsesExponentApproximations = !(
-                                            "ulong".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "ulong".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            );
+        // Decided in BuildData.ps1 and substituted in as literals - see the lists there for which
+        // types each is true of. These were runtime comparisons against the type's own name.
+        private const bool IsSigned = false;
+        private const bool HasDecimalPlaces = false;
+        private const bool UsesExponentApproximations = false;
 
         private static ulong CreateValue(string text)
         {
@@ -67,7 +59,7 @@ public class ConversionUInt64ExtensionsTestsDataSource
             { "abcdef", false },
             { "1,000", HasDecimalPlaces },
             { new BigInteger(ulong.MaxValue).ToString(), true },
-            { (new BigInteger(ulong.MaxValue) + 1).ToString(), !UsesExponentApproximations },
+            { (new BigInteger(ulong.MaxValue) + 1).ToString(), UsesExponentApproximations },
         };
     }
 

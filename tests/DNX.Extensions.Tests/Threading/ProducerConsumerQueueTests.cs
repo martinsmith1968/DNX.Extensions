@@ -232,14 +232,29 @@ public class ProducerConsumerQueueTests
     public void Queue_can_defer_items_until_the_can_handle_hook_allows_them()
     {
         using var processed = new ManualResetEventSlim();
+        using var declined = new ManualResetEventSlim();
         var allow = false;
         using var queue = new TestQueue(
             _ => processed.Set(),
-            canHandle: _ => allow,
+            canHandle: _ =>
+            {
+                if (!allow)
+                {
+                    declined.Set();
+                }
+
+                return allow;
+            },
             timeout: TimeSpan.FromMilliseconds(10));
 
         queue.AddItem(new DisposableItem(1));
-        Thread.Sleep(50);
+
+        // Wait for positive evidence that the queue reached the item and turned it down, rather
+        // than sleeping for a fixed 50ms: on a slow runner that sleep could elapse before the
+        // consumer thread had even looked at the item, so the assertion below passed without
+        // the deferral it is about having happened at all.
+        declined.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken).ShouldBeTrue();
+
         processed.IsSet.ShouldBeFalse();
         queue.Items.ShouldHaveSingleItem();
 

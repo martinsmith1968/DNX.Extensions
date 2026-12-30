@@ -108,21 +108,30 @@ public class TaskExtensionsTests
         }
 
         [Fact]
-        public async Task Swallows_a_cancelled_task_without_invoking_the_exception_handler()
+        public void Swallows_a_cancelled_task_without_invoking_the_exception_handler()
         {
-            Exception caught = null;
+            var reported = new List<Exception>();
 
             using var cts = new CancellationTokenSource();
             cts.Cancel();
-            var task = Task.FromCanceled(cts.Token);
 
-            task.FireAndForget(ex => caught = ex);
+            // The control goes first: an already-faulted task down the identical code path. It
+            // reports synchronously, because awaiting an already-completed task never yields, so
+            // FireAndForget's whole pipeline has finished by the time the call returns.
+            //
+            // That is what makes the assertion below mean something. It used to be preceded by a
+            // fixed 50ms delay, which on a slow runner could elapse before the continuation ran -
+            // so "nothing was reported" held whether or not cancellation was being swallowed. Now,
+            // if the pipeline ever stops completing synchronously, this line fails loudly rather
+            // than the last one passing vacuously.
+            Task.FromException(new InvalidOperationException("boom")).FireAndForget(reported.Add);
 
-            // There is nothing to await (that is the point of fire-and-forget), so give the
-            // background continuation a moment to run before asserting nothing was reported.
-            await Task.Delay(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+            reported.ShouldHaveSingleItem().ShouldBeOfType<InvalidOperationException>();
+            reported.Clear();
 
-            caught.ShouldBeNull();
+            Task.FromCanceled(cts.Token).FireAndForget(reported.Add);
+
+            reported.ShouldBeEmpty();
         }
     }
 

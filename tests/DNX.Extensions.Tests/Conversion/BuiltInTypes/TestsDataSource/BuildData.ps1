@@ -29,3 +29,37 @@ $build_data = @{
     "Double" = @{ "Name" = "Double"; "Type" = "double" }
     "Decimal" = @{ "Name" = "Decimal"; "Type" = "decimal" }
 }
+
+#----------------------------------------------------------------------------
+# Per-type facts that decide what the generated test data expects.
+#
+# These used to be computed in the generated code itself, by comparing the type's own name as a
+# string at run time ("__Type__".StartsWith("U", ...)). Whether uint is signed is settled long
+# before a line is generated, so they are decided here and substituted in as literals.
+#
+# Each list names the types the fact is true of; everything else gets the opposite. Any key added
+# to a $build_data entry becomes a __Tag__ the template can use, so no engine change is needed.
+#----------------------------------------------------------------------------
+
+# byte is the odd one out - unsigned without a U in its name
+$unsigned_types = @("Byte", "UInt16", "UInt32", "UInt64")
+
+$fractional_types = @("Float", "Double", "Decimal")
+
+# The types whose MaxValue + 1 is still representable, because it rounds back to MaxValue, rather
+# than overflowing the way an exact type's does
+$approximating_types = @("Float", "Double")
+
+function Format-Bool {
+    param([bool]$Value)
+
+    return $Value.ToString().ToLowerInvariant()
+}
+
+foreach ($definition in @($build_data.GetEnumerator())) {
+    $name = $definition.Value["Name"]
+
+    $definition.Value["IsSigned"]                   = Format-Bool (-not ($unsigned_types -contains $name))
+    $definition.Value["HasDecimalPlaces"]           = Format-Bool ($fractional_types -contains $name)
+    $definition.Value["UsesExponentApproximations"] = Format-Bool ($approximating_types -contains $name)
+}

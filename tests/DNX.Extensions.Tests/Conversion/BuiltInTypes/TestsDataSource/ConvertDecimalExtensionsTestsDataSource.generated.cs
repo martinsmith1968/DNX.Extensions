@@ -10,19 +10,11 @@ namespace DNX.Extensions.Tests.Conversion.BuiltInTypes.TestsDataSource;
 
 public class ConversionDecimalExtensionsTestsDataSource
 {
-        private static readonly bool IsSigned = !(
-                                            "decimal".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-                                            || "decimal".Equals("byte", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool HasDecimalPlaces = (
-                                            "decimal".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "decimal".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            || "decimal".Equals("decimal", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool UsesExponentApproximations = !(
-                                            "decimal".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "decimal".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            );
+        // Decided in BuildData.ps1 and substituted in as literals - see the lists there for which
+        // types each is true of. These were runtime comparisons against the type's own name.
+        private const bool IsSigned = true;
+        private const bool HasDecimalPlaces = true;
+        private const bool UsesExponentApproximations = false;
 
         private static decimal CreateValue(string text)
         {
@@ -67,7 +59,7 @@ public class ConversionDecimalExtensionsTestsDataSource
             { "abcdef", false },
             { "1,000", HasDecimalPlaces },
             { new BigInteger(decimal.MaxValue).ToString(), true },
-            { (new BigInteger(decimal.MaxValue) + 1).ToString(), !UsesExponentApproximations },
+            { (new BigInteger(decimal.MaxValue) + 1).ToString(), UsesExponentApproximations },
         };
     }
 

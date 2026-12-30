@@ -10,19 +10,11 @@ namespace DNX.Extensions.Tests.Conversion.BuiltInTypes.TestsDataSource;
 
 public class ConversionFloatExtensionsTestsDataSource
 {
-        private static readonly bool IsSigned = !(
-                                            "float".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-                                            || "float".Equals("byte", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool HasDecimalPlaces = (
-                                            "float".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "float".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            || "float".Equals("decimal", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool UsesExponentApproximations = !(
-                                            "float".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "float".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            );
+        // Decided in BuildData.ps1 and substituted in as literals - see the lists there for which
+        // types each is true of. These were runtime comparisons against the type's own name.
+        private const bool IsSigned = true;
+        private const bool HasDecimalPlaces = true;
+        private const bool UsesExponentApproximations = true;
 
         private static float CreateValue(string text)
         {
@@ -67,7 +59,7 @@ public class ConversionFloatExtensionsTestsDataSource
             { "abcdef", false },
             { "1,000", HasDecimalPlaces },
             { new BigInteger(float.MaxValue).ToString(), true },
-            { (new BigInteger(float.MaxValue) + 1).ToString(), !UsesExponentApproximations },
+            { (new BigInteger(float.MaxValue) + 1).ToString(), UsesExponentApproximations },
         };
     }
 

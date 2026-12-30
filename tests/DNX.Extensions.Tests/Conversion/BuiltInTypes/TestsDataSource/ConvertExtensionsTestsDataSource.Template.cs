@@ -16,19 +16,17 @@ namespace DNX.Extensions.Tests.Conversion.BuiltInTypes.TestsDataSource;
 
 public class Conversion__Name__ExtensionsTestsDataSource
 {
-        private static readonly bool IsSigned = !(
-                                            "__Type__".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-                                            || "__Type__".Equals("byte", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool HasDecimalPlaces = (
-                                            "__Type__".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "__Type__".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            || "__Type__".Equals("decimal", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool UsesExponentApproximations = !(
-                                            "__Type__".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "__Type__".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            );
+        // <template-only>
+        // Placeholder values, so the three literals below resolve while editing this file.
+        private const bool __IsSigned__ = true;
+        private const bool __HasDecimalPlaces__ = true;
+        private const bool __UsesExponentApproximations__ = true;
+        // </template-only>
+        // Decided in BuildData.ps1 and substituted in as literals - see the lists there for which
+        // types each is true of. These were runtime comparisons against the type's own name.
+        private const bool IsSigned = __IsSigned__;
+        private const bool HasDecimalPlaces = __HasDecimalPlaces__;
+        private const bool UsesExponentApproximations = __UsesExponentApproximations__;
 
         private static __Type__ CreateValue(string text)
         {
@@ -202,7 +200,7 @@ public class Conversion__Name__ExtensionsTestsDataSource
             { "abcdef", false },
             { "1,000", HasDecimalPlaces },
             { new BigInteger(__Type__.MaxValue).ToString(), true },
-            { (new BigInteger(__Type__.MaxValue) + 1).ToString(), !UsesExponentApproximations },
+            { (new BigInteger(__Type__.MaxValue) + 1).ToString(), UsesExponentApproximations },
 #endif
         };
     }
