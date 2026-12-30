@@ -7,14 +7,15 @@ useful exception.
 
 ## Two ways to call every check
 
-Each guard comes in two shapes. Prefer the **value** form; the **expression** form predates
-`[CallerArgumentExpression]` and is kept for compatibility.
+Each guard comes in two shapes. Use the **value** form; the **expression** form predates
+`[CallerArgumentExpression]`, and from v3.2 is `[Obsolete]` in its own right on **every** target
+framework - [DNXE003](#DNXE003). It is kept for compatibility and is not going to be removed.
 
 | | Value form (preferred) | Expression form (original) |
 | --- | --- | --- |
 | Call | `Guard.IsNotNull(value)` | `Guard.IsNotNull(() => value)` |
 | Name comes from | `[CallerArgumentExpression]` - the compiler bakes the argument's source text into the call site | `ExpressionExtensions.GetMemberName` - inspects the expression tree at run time |
-| Cost per call | None beyond the check itself - sub-nanosecond, no allocation | Allocates and compiles an `Expression<Func<T>>`, then invokes it - roughly 100&nbsp;µs and 4&nbsp;KB, measured |
+| Cost per call | None beyond the check itself - sub-nanosecond, no allocation | Allocates and compiles an `Expression<Func<T>>`, then invokes it - roughly 100&nbsp;µs and 4&nbsp;KB, measured. The `(exp, val)` overloads do not compile it, but still allocate the tree |
 | Name reported | The full argument expression, e.g. `"order.Quantity"` | The trailing member name only, e.g. `"Quantity"` |
 | Overriding the name | Pass `paramName` explicitly | Not supported |
 
@@ -58,6 +59,12 @@ needs no dependency.
 From v3.0 the overlapping checks say so themselves: on `net8.0` and later they are `[Obsolete]`, so
 calling one produces a build warning naming the framework method to use instead.
 
+Mind that two unrelated deprecations live here, and they answer different questions. DNXE001 and
+DNXE002 are about the **check** - this one is in the framework now, on `net8.0`+. DNXE003 is about
+the **call shape** - the expression form is superseded by the value form, on every target framework.
+They are deliberately not stacked on the same method (`[Obsolete]` is not `AllowMultiple`), because
+the migration is a ladder: move to the value form first, then decide about the BCL.
+
 **Nothing is being removed.** `netstandard2.0` is still a target and has no framework equivalent for
 any of these, so every attribute is applied under `#if NET8_0_OR_GREATER` (see
 `src/DNX.Extensions/Obsoletions.cs`) and a `netstandard2.0` consumer gets no warning at all. The
@@ -68,7 +75,7 @@ you can silence one group you have decided to go on using without blanket-suppre
 losing every other obsoletion warning with it:
 
 ```xml
-<NoWarn>$(NoWarn);DNXE001;DNXE002</NoWarn>
+<NoWarn>$(NoWarn);DNXE001;DNXE002;DNXE003</NoWarn>
 ```
 
 or, at a single call site, `#pragma warning disable DNXE001`. The repo's own projects do exactly
@@ -116,9 +123,46 @@ operators, where every comparison against `NaN` is false, so *any* check involvi
 `Guard.IsLessThan(double.NaN, 5)` used to throw and now does not - matching
 `ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(double.NaN, 5)`, which also does not throw.
 
+<a id="DNXE003"></a>
+
+### DNXE003 - the expression call shape
+
+**New in v3.2.** Every expression overload of every check is `[Obsolete]`, whatever the check and
+whatever the target framework. There is no BCL argument here: the value form supersedes the
+expression form on `netstandard2.0` just as it does on `net10.0`, so this deprecation is not gated
+on a TFM the way DNXE001 and DNXE002 are.
+
+| Deprecated call | Use instead |
+| --- | --- |
+| `Guard.IsTrue(() => ok)` | `Guard.IsTrue(ok)` |
+| `Guard.IsNotNull(() => value)` | `Guard.IsNotNull(value)` |
+| `Guard.IsBetween(() => score, 1, 10)` | `Guard.IsBetween(score, 1, 10)` |
+| `Guard.IsNotNull(() => value, value)` (the `(exp, val)` shape) | `Guard.IsNotNull(value)` |
+
+The reason is cost. The single-argument overloads call `exp.Compile()` on **every** call, and
+nothing caches the result - measured at ~104,000&nbsp;ns and ~4,351&nbsp;B per guard clause, against
+sub-nanosecond and zero allocation for the value form. The `(exp, val)` overloads do not compile the
+expression, so they avoid that, but the caller still allocates an expression tree and the name is
+read by reflection rather than baked in at compile time. Both are worth leaving behind; the
+`[Obsolete]` message says which of the two you hit.
+
+Two behavioural differences to expect when you migrate, both of them improvements:
+
+- The name reported changes. `Guard.IsNotNull(() => order.Quantity)` reports `"Quantity"` - the
+  trailing member only - where `Guard.IsNotNull(order.Quantity)` reports the full argument
+  expression, `"order.Quantity"`.
+- You can override the name, by passing `paramName` explicitly. The expression form has no
+  equivalent.
+
+**Only the id is `net8.0`+.** `netstandard2.0`'s `ObsoleteAttribute` predates `DiagnosticId` and
+`UrlFormat` (both arrived in .NET 5), so on that target the same deprecation and the same message
+arrive as plain `CS0618` instead. A `netstandard2.0` consumer who wants to go on using the
+expression form has to suppress `CS0618` rather than `DNXE003`; on `net8.0`+ the id works as usual.
+
 ### What `Guard` keeps, with no BCL equivalent
 
-Not deprecated, on any target framework:
+Not deprecated in favour of the BCL, on any target framework - though the expression overload of
+each is still deprecated in favour of its value form, as above:
 
 - `IsBetween` in all its arities - there is no BCL range check
 - `IsTrue` / `IsFalse`
@@ -128,7 +172,10 @@ Not deprecated, on any target framework:
 
 ## Guard class - core methods (`Guard.cs`, hand-written)
 
-| Method Name | Value form | Expression form | Description |
+Every entry in the **expression form** column is deprecated as [DNXE003](#DNXE003), on every target
+framework. The deprecations noted per row are the separate, `net8.0`+ ones about the check itself.
+
+| Method Name | Value form | Expression form (deprecated) | Description |
 | --- | --- | --- | --- |
 | IsTrue | val [, paramName] | exp [, val] | Throws `ArgumentOutOfRangeException` unless the value is `true` |
 | IsFalse | val [, paramName] | exp [, val] | Mirror of `IsTrue` - throws unless the value is `false` |
@@ -143,12 +190,13 @@ Not deprecated, on any target framework:
 
 The expression form's second overload - `(exp, val)` - takes an already-computed value instead of
 re-invoking `exp`, per the source comments "if you are not happy that the expression `exp` will be
-invoked more than once by your method". It still compiles `exp` to recover the name; only the value
-form avoids that entirely.
+invoked more than once by your method". That one does *not* compile `exp` - it only reads the name
+off the tree by reflection - so it avoids the ~104,000&nbsp;ns the single-argument overloads cost.
+The expression tree is still allocated at the call site, which is why it is deprecated too.
 
 ## Guard class - enum methods (`GuardEnums.cs`, hand-written)
 
-| Method Name | Value form | Expression form | Description |
+| Method Name | Value form | Expression form (deprecated) | Description |
 | --- | --- | --- | --- |
 | IsValidEnum\<T\> | val [, paramName] | exp [, val] | Throws `ArgumentException` if the value is not a defined member of enum `T` |
 | IsEnumOneOf\<T\> | val, allowed [, paramName] | exp, val, allowed | Throws `ArgumentException` if the value is not one of `allowed` |
@@ -185,7 +233,7 @@ above.
 Only `IsBetween` is generated per type. The four comparison checks used to be - 192 methods in all -
 but they are now a single generic method each, listed under the core methods above.
 
-| Method Name | Value form | Expression form | Description |
+| Method Name | Value form | Expression form (deprecated) | Description |
 | --- | --- | --- | --- |
 | IsBetween | val, min, max [, paramName] | exp, min, max | Inclusive bounds check (same semantics as `Maths{Type}Extensions.IsBetween`) |
 | IsBetween | val, min, max, boundsType [, paramName] | exp, min, max, boundsType | As above, with explicit `IsBetweenBoundsType` control |

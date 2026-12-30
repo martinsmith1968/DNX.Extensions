@@ -39,6 +39,35 @@ than every published version.
   its year forced back to 2026, landing on 1 January 2026. The combination cannot be expressed any
   more, so the defect is gone by construction.
 
+### Deprecated
+
+- **`Guard`'s expression overloads are `[Obsolete]`**, as **DNXE003**, in favour of the value form
+  that takes the argument directly. All 89 of them - 25 hand-written, plus four `IsBetween` overloads
+  for each of the 16 built-in types.
+  - **On every target framework**, unlike DNXE001 / DNXE002. Those are about the *check* being in the
+    BCL from .NET 8; this is about the *call shape*, and the value form supersedes the expression
+    form on `netstandard2.0` just as it does on `net10.0`.
+  - The cost is the reason: the single-argument overloads call `exp.Compile()` on every call with no
+    caching, measured at ~104,000 ns and ~4,351 B per guard clause against sub-nanosecond and zero
+    allocation for the value form. The `(exp, val)` overloads do not compile the expression, so they
+    carry a different message saying so, but the caller still allocates the tree.
+  - **Nothing is removed.** `Guard.IsNotNull(() => value)` still compiles and still behaves
+    identically; it warns.
+  - The two deprecations are deliberately **not stacked** - `[Obsolete]` is not `AllowMultiple`, and
+    the migration is a ladder. An expression overload of a BCL-covered check carries DNXE003 only, so
+    `Guard.IsNotNull(() => x)` points at `Guard.IsNotNull(x)`, which on `net8.0`+ then points at
+    `ArgumentNullException.ThrowIfNull`.
+  - **`netstandard2.0` reports this as `CS0618`, not `DNXE003`.** Its `ObsoleteAttribute` predates
+    `DiagnosticId` and `UrlFormat` (added in .NET 5), so the attribute takes its plain form there -
+    same deprecation, same message, no id to suppress by. Suppress `CS0618` on that target if you
+    mean to keep the expression form.
+  - Migrating changes the reported `ParamName`, for the better:
+    `Guard.IsNotNull(() => order.Quantity)` reports `"Quantity"`, where
+    `Guard.IsNotNull(order.Quantity)` reports the whole argument expression, `"order.Quantity"`.
+  - Every expression overload also carries the measured cost in its own XML docs now, rather than
+    relying on the class-level `<remarks>` on `Guard`.
+  - See [docs/Validation.md](docs/Validation.md#DNXE003).
+
 ## 3.1
 
 ### Breaking

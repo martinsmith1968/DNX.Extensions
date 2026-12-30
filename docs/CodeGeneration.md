@@ -23,9 +23,12 @@ sitting beside it, and writes one output file per entry in that script's `$build
 | `tests/.../Maths/BuiltInTypes/MathsExtensionsTests.Template.cs` | `Maths{Type}ExtensionsTests.generated.cs` | 16 |
 | `tests/.../Maths/BuiltInTypes/TestsDataSource/MathsExtensionsTestsDataSource.Template.cs` | `Maths{Type}ExtensionsTestsDataSource.generated.cs` | 16 |
 
-115 files and roughly 14,600 lines in total - 5,631 under `src`, 9,011 under `tests`. Both figures
+115 files and roughly 15,400 lines in total - 6,351 under `src`, 9,011 under `tests`. Both figures
 have come down a long way: `src` was 10,103 before item 1 removed the generated comparison families,
-and the total was 18,494 before item 3 stopped emitting the branches that do not apply.
+and the total was 18,494 before item 3 stopped emitting the branches that do not apply. `src` has
+since gone back up by 720 lines, from deprecating the expression overloads as DNXE003 - a
+conditional `[Obsolete]` and a `<remarks>` on each of the four generated `IsBetween` expression
+overloads, times 16 types.
 
 The engine is `Update-TagsInText`: a regex replace of `#Key#` with the matching value from the
 hashtable. That is the whole of it. There are no expressions, no conditionals and no loops.

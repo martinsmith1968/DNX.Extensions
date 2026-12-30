@@ -9,7 +9,7 @@
     <!-- Disable entry point generation as this project has it's own entry point -->
     <GenerateProgramFile>false</GenerateProgramFile>
     <!-- DNXE001 / DNXE002: GuardBenchmarks measures the deprecated Guard checks on purpose -->
-    <NoWarn>$(NoWarn);DNXE001;DNXE002</NoWarn>
+    <NoWarn>$(NoWarn);DNXE001;DNXE002;DNXE003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
