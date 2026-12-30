@@ -77,6 +77,17 @@ public static partial class Guard
     /// <param name="exp">The linq expression of the argument to check</param>
     /// <param name="min">minimum allowed value</param>
     /// <param name="max">maximum allowed value</param>
+    /// <remarks>
+    /// Prefer the value form, which captures the argument name with
+    /// <c>[CallerArgumentExpression]</c> at compile time. This overload compiles a fresh lambda
+    /// on every call - measured at ~104,000 ns and ~4,351 B per guard clause, against
+    /// sub-nanosecond and no allocation for the value form. See <c>docs/Validation.md</c>.
+    /// </remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardExpressionForm, false, DiagnosticId = Obsoletions.GuardExpressionFormDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#else
+    [Obsolete(Obsoletions.GuardExpressionForm)]
+#endif
     public static void IsBetween(Expression<Func<TimeSpan>> exp, TimeSpan min, TimeSpan max)
     {
         IsBetween(exp, min, max, IsBetweenBoundsType.Inclusive);
@@ -89,6 +100,17 @@ public static partial class Guard
     /// <param name="min">The minimum.</param>
     /// <param name="max">The maximum.</param>
     /// <param name="boundsType">Type of the bounds.</param>
+    /// <remarks>
+    /// Prefer the value form, which captures the argument name with
+    /// <c>[CallerArgumentExpression]</c> at compile time. This overload compiles a fresh lambda
+    /// on every call - measured at ~104,000 ns and ~4,351 B per guard clause, against
+    /// sub-nanosecond and no allocation for the value form. See <c>docs/Validation.md</c>.
+    /// </remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardExpressionForm, false, DiagnosticId = Obsoletions.GuardExpressionFormDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#else
+    [Obsolete(Obsoletions.GuardExpressionForm)]
+#endif
     public static void IsBetween(Expression<Func<TimeSpan>> exp, TimeSpan min, TimeSpan max, IsBetweenBoundsType boundsType)
     {
         IsBetween(exp, min, max, false, boundsType);
@@ -102,6 +124,17 @@ public static partial class Guard
     /// <param name="bound2">The bound2.</param>
     /// <param name="allowEitherOrder">if set to <c>true</c> [allow either order].</param>
     /// <param name="boundsType">Type of the bounds.</param>
+    /// <remarks>
+    /// Prefer the value form, which captures the argument name with
+    /// <c>[CallerArgumentExpression]</c> at compile time. This overload compiles a fresh lambda
+    /// on every call - measured at ~104,000 ns and ~4,351 B per guard clause, against
+    /// sub-nanosecond and no allocation for the value form. See <c>docs/Validation.md</c>.
+    /// </remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardExpressionForm, false, DiagnosticId = Obsoletions.GuardExpressionFormDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#else
+    [Obsolete(Obsoletions.GuardExpressionForm)]
+#endif
     public static void IsBetween(Expression<Func<TimeSpan>> exp, TimeSpan bound1, TimeSpan bound2, bool allowEitherOrder, IsBetweenBoundsType boundsType)
     {
         IsBetween(exp, exp.Compile().Invoke(), bound1, bound2, allowEitherOrder, boundsType);
@@ -118,6 +151,18 @@ public static partial class Guard
     /// <param name="boundsType">Type of the bounds.</param>
     /// <exception cref="ArgumentOutOfRangeException"></exception>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
+    /// <remarks>
+    /// Prefer the value form, which captures the argument name with
+    /// <c>[CallerArgumentExpression]</c> at compile time. This overload does not compile
+    /// <paramref name="exp"/>, so it avoids the ~104,000 ns the single-argument form costs, but
+    /// the caller still allocates an expression tree and the name is read by reflection.
+    /// See <c>docs/Validation.md</c>.
+    /// </remarks>
+#if NET8_0_OR_GREATER
+    [Obsolete(Obsoletions.GuardExpressionFormWithValue, false, DiagnosticId = Obsoletions.GuardExpressionFormDiagId, UrlFormat = Obsoletions.UrlFormat)]
+#else
+    [Obsolete(Obsoletions.GuardExpressionFormWithValue)]
+#endif
     public static void IsBetween(Expression<Func<TimeSpan>> exp, TimeSpan val, TimeSpan bound1, TimeSpan bound2, bool allowEitherOrder, IsBetweenBoundsType boundsType)
     {
         IsBetween(val, bound1, bound2, allowEitherOrder, boundsType, ExpressionExtensions.GetMemberName(exp));

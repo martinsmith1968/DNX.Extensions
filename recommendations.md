@@ -3,7 +3,7 @@
 Analysis of the source, tests, docs, and packaging. CI workflow action versions and dependabot
 configuration were already addressed separately and are not covered here.
 
-This file was last reconciled against the actual codebase on 2026-12-28. Several items from the
+This file was last reconciled against the actual codebase on 2026-12-30. Several items from the
 original analysis have since been resolved (see "Resolved" below); the open items are what remain.
 
 ## Open
@@ -17,14 +17,6 @@ original analysis have since been resolved (see "Resolved" below); the open item
   `ArgumentException`). Every other array method in the file guards its arguments with `Guard`.
   Documented as-is in the XML docs for now, rather than changed - tightening it would alter which
   exception callers see.
-- The `BuildData.ps1` → `*.Template.cs` → `*.generated.cs` pipeline (Convert/Maths/Guard built-in-type
-  families, plus their test-data counterparts) generates files that each carry **every** type's
-  dead `#if`/`#elif` branches, not just their own - adding a type means touching a shared template
-  and N generated files. Reviewed in full on 2026-12-28; see
-  [docs/CodeGeneration.md](docs/CodeGeneration.md) for how the pipeline works, what it gets right
-  (no drift, reviewable output, no tooling dependency), the four agreed improvements, and why
-  Roslyn source generators and T4 were both rejected. The dead branches are no longer treated as
-  an accepted pattern - they are item 3 of that direction.
 - Library targets `netstandard2.0;net8.0;net10.0` with `Nullable` disabled project-wide, despite
   `LangVersion=Latest`. Several recently-added methods (`StreamExtensions.WriteAllText`,
   `IO.PathExtensions.CombineWith`, `Guard.IsNotNullOrEmpty`, the `Retry` delegates) have
@@ -49,6 +41,12 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ## Resolved
 
+- **Generated files each carried every type's dead `#if`/`#elif` branches** - adding a type meant
+  touching a shared template and N generated files. `Resolve-TemplateConditionals` in `BuildAll.ps1`
+  now evaluates the type conditionals at generation time and emits only the branch that applies
+  (PR #36): 18,494 lines of generated output down to 14,642, with the same 12,630 tests passing. The
+  pipeline review that set this out is [docs/CodeGeneration.md](docs/CodeGeneration.md) (2026-12-28),
+  including why Roslyn source generators and T4 were both rejected.
 - **`BuildAll.ps1` had unexplained fixed `Start-Sleep` calls** - two of them, 100ms each, run once
   per template and once per generated file: 122 sleeps, 12.2 of the 16.1 seconds a full run took.
   They were added to work around generated files occasionally being written as zero bytes. The cause
