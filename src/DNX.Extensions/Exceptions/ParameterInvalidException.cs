@@ -2,6 +2,8 @@ using System;
 
 namespace DNX.Extensions.Exceptions;
 
+#nullable enable
+
 /// <summary>
 /// An exception for identifying an invalid value issue with expected parameters
 /// </summary>

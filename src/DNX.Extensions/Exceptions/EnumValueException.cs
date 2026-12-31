@@ -2,6 +2,8 @@ using System;
 
 namespace DNX.Extensions.Exceptions;
 
+#nullable enable
+
 /// <summary>
 /// Class EnumValueException.
 /// </summary>

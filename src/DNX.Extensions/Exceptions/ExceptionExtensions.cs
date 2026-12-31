@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 namespace DNX.Extensions.Exceptions;
 
+#nullable enable
+
 /// <summary>
 /// Exception Extensions.
 /// </summary>
@@ -14,7 +16,7 @@ public static class ExceptionExtensions
     /// <param name="ex">The ex.</param>
     /// <returns>IList&lt;System.String&gt;.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static IList<string> GetMessageList(this Exception ex)
+    public static IList<string> GetMessageList(this Exception? ex)
     {
         var list = new List<string>();
 
@@ -34,7 +36,7 @@ public static class ExceptionExtensions
     /// <param name="ex">The ex.</param>
     /// <returns>IList&lt;System.String&gt;.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static IList<Exception> GetExceptionList(this Exception ex)
+    public static IList<Exception> GetExceptionList(this Exception? ex)
     {
         var list = new List<Exception>();
 

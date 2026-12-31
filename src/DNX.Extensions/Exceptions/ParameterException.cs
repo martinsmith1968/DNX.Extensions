@@ -2,6 +2,8 @@ using System;
 
 namespace DNX.Extensions.Exceptions;
 
+#nullable enable
+
 /// <summary>
 /// An exception for identifying issues with expected parameters
 /// </summary>
@@ -18,7 +20,7 @@ public class ParameterException : Exception
     /// The value specified for the Parameter
     /// </summary>
     /// <value>The parameter value.</value>
-    public object ParamValue { get; private set; }
+    public object? ParamValue { get; private set; }
 
     /// <summary>
     /// Create a ParameterException with a parameter name and a message
@@ -37,7 +39,7 @@ public class ParameterException : Exception
     /// <param name="paramName">Name of the parameter.</param>
     /// <param name="paramValue">The parameter value.</param>
     /// <param name="message">The message.</param>
-    public ParameterException(string paramName, object paramValue, string message)
+    public ParameterException(string paramName, object? paramValue, string message)
         : base(message)
     {
         ParamName = paramName;

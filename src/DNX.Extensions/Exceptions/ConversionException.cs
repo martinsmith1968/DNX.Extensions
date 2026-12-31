@@ -2,6 +2,8 @@ using System;
 
 namespace DNX.Extensions.Exceptions;
 
+#nullable enable
+
 /// <summary>
 /// Conversion Exception.
 /// </summary>
@@ -19,7 +21,7 @@ public class ConversionException : Exception
     /// Gets the type of the convert.
     /// </summary>
     /// <value>The type of the convert.</value>
-    public Type ConvertType { get; private set; }
+    public Type? ConvertType { get; private set; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ConversionException" /> class.
@@ -37,7 +39,7 @@ public class ConversionException : Exception
     /// <param name="value">The value.</param>
     /// <param name="message">The message.</param>
     /// <param name="type">The type.</param>
-    public ConversionException(string value, string message, Type type)
+    public ConversionException(string value, string message, Type? type)
         : base(message)
     {
         Value = value;
