@@ -8,6 +8,23 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ## Open
 
+### Needs a decision
+
+- **`ReflectionExtensions.GetNestedPropertyValueByName` throws `NullReferenceException`**, which
+  [the library's own invariant](README.md#this-library-never-throws-nullreferenceexception) forbids.
+  It dereferences `instance` with no null check, and recurses with a value that is null whenever the
+  property was not found, so a nested path through a null or missing link throws. Confirmed by
+  running it:
+  - `outer.GetNestedPropertyValueByName("Child.Name")` with `Child == null` -> `NullReferenceException`
+  - `outer.GetNestedPropertyValueByName("Missing.Name")` -> `NullReferenceException`
+  - its sibling `GetPropertyInfoByName("Child.Name")` returns `null` for the same input, because that
+    one does test for null - so the two disagree on the same shape of input
+  The fix is a *behaviour* decision rather than an annotation one: return `null` for an unresolvable
+  path (matching `GetPropertyInfoByName`, and what the null check already does one branch over), or
+  throw `ArgumentNullException` for a null `instance` and `null` for a missing link. Until that is
+  decided the method is deliberately held outside the nullable context with `#nullable disable`, so
+  the annotation pass stayed behaviour-preserving.
+
 ### Low impact
 
 - `ArrayExtensions.ShiftLeft` / `ShiftRight` do not validate `by`. A value above the array length,

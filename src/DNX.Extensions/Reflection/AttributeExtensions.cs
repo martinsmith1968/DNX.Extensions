@@ -6,6 +6,8 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Reflection;
 
+#nullable enable
+
 /// <summary>
 /// Attribute Extensions.
 /// </summary>
@@ -18,7 +20,7 @@ public static class AttributeExtensions
     /// <param name="type">The type.</param>
     /// <param name="inherit">if set to <c>true</c> [inherit].</param>
     /// <returns>IList&lt;T&gt;.</returns>
-    public static IList<T> GetTypeAttributes<T>(this Type type, bool inherit)
+    public static IList<T> GetTypeAttributes<T>(this Type? type, bool inherit)
     {
         Guard.IsNotNull(type);
 
@@ -45,7 +47,7 @@ public static class AttributeExtensions
     /// <param name="instance">The object.</param>
     /// <param name="inherit">if set to <c>true</c> [inherit].</param>
     /// <returns>IList&lt;T&gt;.</returns>
-    public static IList<T> GetTypeAttributesFromInstance<T>(this object instance, bool inherit)
+    public static IList<T> GetTypeAttributesFromInstance<T>(this object? instance, bool inherit)
     {
         Guard.IsNotNull(instance);
 
@@ -62,7 +64,7 @@ public static class AttributeExtensions
     /// <param name="memberInfo">The member information.</param>
     /// <param name="inherit">The inherit.</param>
     /// <returns>System.Collections.Generic.IList&lt;T&gt;.</returns>
-    public static IList<T> GetMemberAttributes<T>(this MemberInfo memberInfo, bool inherit)
+    public static IList<T> GetMemberAttributes<T>(this MemberInfo? memberInfo, bool inherit)
     {
         Guard.IsNotNull(memberInfo);
 
@@ -80,7 +82,7 @@ public static class AttributeExtensions
     /// <param name="type">The type.</param>
     /// <param name="inherit">if set to <c>true</c> [inherit].</param>
     /// <returns><c>true</c> if XXXX, <c>false</c> otherwise.</returns>
-    public static bool HasTypeAttributes<T>(this Type type, bool inherit)
+    public static bool HasTypeAttributes<T>(this Type? type, bool inherit)
     {
         var attributes = type.GetTypeAttributes<T>(inherit);
 
@@ -94,7 +96,7 @@ public static class AttributeExtensions
     /// <param name="instance">The object.</param>
     /// <param name="inherit">if set to <c>true</c> [inherit].</param>
     /// <returns><c>true</c> if XXXX, <c>false</c> otherwise.</returns>
-    public static bool InstanceHasTypeAttributes<T>(this object instance, bool inherit)
+    public static bool InstanceHasTypeAttributes<T>(this object? instance, bool inherit)
     {
         var attributes = instance.GetTypeAttributesFromInstance<T>(inherit);
 

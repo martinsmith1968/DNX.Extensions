@@ -3,6 +3,8 @@ using System.Linq.Expressions;
 
 namespace DNX.Extensions.Reflection;
 
+#nullable enable
+
 /// <summary>
 /// Class ExpressionExtensions.
 /// </summary>
@@ -53,7 +55,7 @@ public static class ExpressionExtensions
     /// <typeparam name="T"></typeparam>
     /// <param name="exp">The exp.</param>
     /// <returns></returns>
-    public static string GetMemberName<T>(Expression<Func<T>> exp)
+    public static string? GetMemberName<T>(Expression<Func<T>> exp)
     {
         return exp.Body is MemberExpression memberExpression
             ? memberExpression.Member.Name
@@ -66,7 +68,7 @@ public static class ExpressionExtensions
     /// <typeparam name="T"></typeparam>
     /// <param name="exp">The exp.</param>
     /// <returns></returns>
-    public static string GetLambdaName<T>(Expression<Func<T>> exp)
+    public static string? GetLambdaName<T>(Expression<Func<T>> exp)
     {
         return exp.Body is LambdaExpression lambdaExpression
             ? lambdaExpression.Name
@@ -79,7 +81,7 @@ public static class ExpressionExtensions
     /// <typeparam name="T"></typeparam>
     /// <param name="exp">The exp.</param>
     /// <returns></returns>
-    public static string GetUnaryName<T>(Expression<Func<T>> exp)
+    public static string? GetUnaryName<T>(Expression<Func<T>> exp)
     {
         var unaryExpression = exp.Body as UnaryExpression; //((UnaryExpression)exp.Body).Operand;
 
@@ -94,7 +96,7 @@ public static class ExpressionExtensions
     /// <typeparam name="T"></typeparam>
     /// <param name="exp">The exp.</param>
     /// <returns></returns>
-    public static string GetExpressionName<T>(Expression<Func<T>> exp)
+    public static string? GetExpressionName<T>(Expression<Func<T>> exp)
     {
         if (IsMemberExpression(exp))
         {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
 using System.Linq;
 using System.Reflection;
@@ -8,6 +9,8 @@ using DNX.Extensions.Dictionaries;
 using DNX.Extensions.Linq;
 
 namespace DNX.Extensions.Reflection;
+
+#nullable enable
 
 /// <summary>
 /// Extensions for simplifying Reflection tasks
@@ -23,7 +26,7 @@ public static class ReflectionExtensions
     /// <param name="flags">The flags.</param>
     /// <param name="defaultValue">The default value.</param>
     /// <returns>System.Object.</returns>
-    public static object GetPropertyValueByName<T>(this T instance, string propertyName, BindingFlags flags, object defaultValue = null)
+    public static object? GetPropertyValueByName<T>(this T instance, string propertyName, BindingFlags flags, object? defaultValue = null)
     {
         var pi = typeof(T).GetProperty(propertyName, flags);
         if (pi == null)
@@ -48,7 +51,7 @@ public static class ReflectionExtensions
     /// <param name="propertyName">Name of the property.</param>
     /// <param name="defaultValue">The default value.</param>
     /// <returns>System.Object.</returns>
-    public static object GetPrivatePropertyValue<T>(this T instance, string propertyName, object defaultValue = null)
+    public static object? GetPrivatePropertyValue<T>(this T instance, string propertyName, object? defaultValue = null)
     {
         return instance.GetPropertyValueByName(propertyName, BindingFlags.Instance | BindingFlags.NonPublic, defaultValue);
     }
@@ -58,7 +61,8 @@ public static class ReflectionExtensions
     /// </summary>
     /// <param name="instance">The object.</param>
     /// <returns>IDictionary&lt;System.String, System.Object&gt;.</returns>
-    public static IDictionary<string, object> GetPropertiesDictionary(object instance)
+    [return: NotNullIfNotNull(nameof(instance))]
+    public static IDictionary<string, object?>? GetPropertiesDictionary(object? instance)
     {
         var dictionary = GetPropertiesDictionary(instance,
             Defaults.PropertyInfoReaderBindingFlags
@@ -73,7 +77,8 @@ public static class ReflectionExtensions
     /// <param name="instance">The object.</param>
     /// <param name="bindingFlags">The binding flags.</param>
     /// <returns>IDictionary&lt;System.String, System.Object&gt;.</returns>
-    public static IDictionary<string, object> GetPropertiesDictionary(object instance, BindingFlags bindingFlags)
+    [return: NotNullIfNotNull(nameof(instance))]
+    public static IDictionary<string, object?>? GetPropertiesDictionary(object? instance, BindingFlags bindingFlags)
     {
         if (instance == null)
         {
@@ -83,13 +88,13 @@ public static class ReflectionExtensions
         var properties = GetPropertiesForType(instance.GetType(), bindingFlags)
             .ToDictionary(
                 pi => pi.Name,
-                pi => pi.GetValue(instance)
+                pi => (object?)pi.GetValue(instance)
             );
 
         var fields = GetFieldsForType(instance.GetType(), bindingFlags)
             .ToDictionary(
                 fi => fi.Name,
-                fi => fi.GetValue(instance)
+                fi => (object?)fi.GetValue(instance)
             );
 
         var dictionary = properties
@@ -162,7 +167,7 @@ public static class ReflectionExtensions
     /// <param name="instance">The instance.</param>
     /// <param name="propertyName">Name of the property.</param>
     /// <returns>PropertyInfo.</returns>
-    public static PropertyInfo GetPropertyInfoByName(this object instance, string propertyName)
+    public static PropertyInfo? GetPropertyInfoByName(this object? instance, string propertyName)
     {
         var propertyNames = propertyName.Split(".".ToCharArray());
 
@@ -214,6 +219,13 @@ public static class ReflectionExtensions
     /// <param name="instance">The instance.</param>
     /// <param name="propertyName">Name of the property.</param>
     /// <returns>System.Object.</returns>
+    /// <remarks>
+    /// Not yet null-safe - see the note in <c>recommendations.md</c>. A nested path whose
+    /// intermediate property is null or absent currently throws <see cref="NullReferenceException"/>,
+    /// which the library's own invariant forbids. Deliberately held outside the nullable context
+    /// until the replacement behaviour is decided.
+    /// </remarks>
+#nullable disable
     public static object GetNestedPropertyValueByName(this object instance, string propertyName)
     {
         var propertyNames = propertyName.Split(".".ToCharArray());
@@ -241,6 +253,7 @@ public static class ReflectionExtensions
 
         return returnValue;
     }
+#nullable enable
 
     /// <summary>
     /// Gets the fields for the specified type.
@@ -277,7 +290,7 @@ public static class ReflectionExtensions
     /// <param name="instance">The instance.</param>
     /// <param name="bindingFlags">The binding flags.</param>
     /// <returns>IDictionary&lt;System.String, System.Object&gt;.</returns>
-    public static IDictionary<string, object> AsDictionaryTyped<T>(this T instance, BindingFlags bindingFlags = Defaults.PropertyInfoReaderBindingFlags)
+    public static IDictionary<string, object?>? AsDictionaryTyped<T>(this T instance, BindingFlags bindingFlags = Defaults.PropertyInfoReaderBindingFlags)
     {
         if (instance == null)
         {
@@ -293,14 +306,14 @@ public static class ReflectionExtensions
     /// <param name="instance">The instance.</param>
     /// <param name="bindingFlags">The binding flags.</param>
     /// <returns>IDictionary&lt;System.String, System.Object&gt;.</returns>
-    public static IDictionary<string, object> AsDictionary(this object instance, BindingFlags bindingFlags = Defaults.PropertyInfoReaderBindingFlags)
+    public static IDictionary<string, object?>? AsDictionary(this object? instance, BindingFlags bindingFlags = Defaults.PropertyInfoReaderBindingFlags)
     {
         if (instance == null)
         {
             return null;
         }
 
-        var dict = new Dictionary<string, object>();
+        var dict = new Dictionary<string, object?>();
 
         switch (instance)
         {
@@ -329,7 +342,7 @@ public static class ReflectionExtensions
                 }
             default:
                 {
-                    dict = (Dictionary<string, object>)GetPropertiesDictionary(instance, bindingFlags);
+                    dict = (Dictionary<string, object?>)GetPropertiesDictionary(instance, bindingFlags);
 
                     break;
                 }
@@ -345,7 +358,7 @@ public static class ReflectionExtensions
     /// <param name="dict">The dictionary.</param>
     /// <param name="bindingFlags">The binding flags.</param>
     /// <returns>T.</returns>
-    public static T AsInstance<T>(this IDictionary<string, object> dict, BindingFlags bindingFlags = Defaults.PropertyInfoWriterBindingFlags)
+    public static T? AsInstance<T>(this IDictionary<string, object?>? dict, BindingFlags bindingFlags = Defaults.PropertyInfoWriterBindingFlags)
         where T : new()
     {
         if (dict == null)
@@ -368,7 +381,7 @@ public static class ReflectionExtensions
     /// <param name="dict">The dictionary.</param>
     /// <param name="bindingFlags">The binding flags.</param>
     /// <returns>T.</returns>
-    public static T PopulateFrom<T>(this T instance, IDictionary<string, object> dict, BindingFlags bindingFlags = Defaults.PropertyInfoWriterBindingFlags)
+    public static T PopulateFrom<T>(this T instance, IDictionary<string, object?>? dict, BindingFlags bindingFlags = Defaults.PropertyInfoWriterBindingFlags)
         where T : new()
     {
         if (dict == null)

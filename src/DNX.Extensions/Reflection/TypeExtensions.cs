@@ -3,6 +3,8 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Reflection;
 
+#nullable enable
+
 /// <summary>
 /// Type Extensions.
 /// </summary>
@@ -54,7 +56,7 @@ public static class TypeExtensions
     /// <param name="type">The type.</param>
     /// <returns>System.Object.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static object GetDefaultValue(this Type type)
+    public static object? GetDefaultValue(this Type type)
     {
         return type.IsValueType
             ? Activator.CreateInstance(type)
@@ -78,7 +80,7 @@ public static class TypeExtensions
     /// <param name="type">The type.</param>
     /// <returns>System.Object.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static object CreateDefaultInstance(this Type type)
+    public static object? CreateDefaultInstance(this Type type)
     {
         return Activator.CreateInstance(type);
     }
