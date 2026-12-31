@@ -10,6 +10,22 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ### Needs a decision
 
+- **`DictionaryExtensions` cannot be annotated without a `where TK : notnull` constraint.**
+  `MergeUnique`, `MergeFirst` and `MergeLast` all build a `Dictionary<TK, TV>`, and
+  `Dictionary<TKey, TValue>` requires `TKey : notnull`, so an unconstrained `TK` raises CS8714. The
+  constraint is honest - a `Dictionary` throws `ArgumentNullException` for a null key at run time
+  regardless - but it lands in metadata as a *constraint* rather than an annotation, and a
+  nullable-enabled caller instantiating with `string?` would start seeing CS8714 of their own.
+  - Not hard-breaking: CS8714 is a warning, and a caller with nullable disabled sees nothing. But it
+    is a bigger step than the annotations elsewhere in this pass, so the whole namespace is left for
+    now rather than annotated halfway.
+  - The rest of the file is straightforward - `GetValue`'s `defaultValue` and return are nullable,
+    and the `(object)key` casts become `(object?)key` now that `Guard.IsNotNull` accepts one.
+  - `ToStringDictionary` has a smaller version of the same thing: its key selector is
+    `x.Split(...).FirstOrDefault()`, typed `string?`. `Split` on a non-empty element always yields at
+    least one entry, so indexing `[0]` is equivalent for every reachable input, but that is a code
+    change rather than an annotation.
+
 - **`ReflectionExtensions.GetNestedPropertyValueByName` throws `NullReferenceException`**, which
   [the library's own invariant](README.md#this-library-never-throws-nullreferenceexception) forbids.
   It dereferences `instance` with no null check, and recurses with a value that is null whenever the

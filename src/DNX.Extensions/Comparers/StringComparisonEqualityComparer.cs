@@ -5,6 +5,8 @@ using System.Collections.Generic;
 
 namespace DNX.Extensions.Comparers;
 
+#nullable enable
+
 /// <summary>
 /// String Equality Comparer based on <see cref="StringComparison"/>
 /// </summary>
@@ -42,7 +44,7 @@ public class StringComparisonEqualityComparer : IEqualityComparer<string>
     /// true if the specified objects are equal; otherwise, false.
     /// </returns>
     /// <exception cref="System.NotImplementedException"></exception>
-    public bool Equals(string x, string y)
+    public bool Equals(string? x, string? y)
     {
         return string.Equals(x, y, StringComparisonMethod);
     }

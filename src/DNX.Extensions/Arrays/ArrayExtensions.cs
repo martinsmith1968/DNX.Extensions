@@ -5,6 +5,8 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Arrays;
 
+#nullable enable
+
 /// <summary>
 /// Array Extensions
 /// </summary>
@@ -69,7 +71,7 @@ public static class ArrayExtensions
     /// <see cref="Array.Copy(Array, int, Array, int, int)"/> throws, which names its own parameter
     /// rather than <c>by</c>.
     /// </remarks>
-    public static T[] ShiftLeft<T>(this T[] input, int by = 1, T fillValue = default)
+    public static T[] ShiftLeft<T>(this T[]? input, int by = 1, T fillValue = default!)
     {
         if (input == null)
         {
@@ -107,7 +109,7 @@ public static class ArrayExtensions
     /// <see cref="Array.Copy(Array, int, Array, int, int)"/> throws, which names its own parameter
     /// rather than <c>by</c>.
     /// </remarks>
-    public static T[] ShiftRight<T>(this T[] input, int by = 1, T fillValue = default)
+    public static T[] ShiftRight<T>(this T[]? input, int by = 1, T fillValue = default!)
     {
         if (input == null)
         {

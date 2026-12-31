@@ -2,6 +2,8 @@ using System.Text;
 
 namespace DNX.Extensions.Arrays;
 
+#nullable enable
+
 /// <summary>
 /// Byte Array Extensions
 /// </summary>
@@ -13,7 +15,7 @@ public static class ByteArrayExtensions
     /// Converts A byte array into an ASCII string
     /// </summary>
     /// <param name="input">The byte[] to turn into the string</param>
-    public static string GetAsciiString(this byte[] input)
+    public static string? GetAsciiString(this byte[]? input)
     {
         return input == null
             ? null
@@ -25,7 +27,7 @@ public static class ByteArrayExtensions
     /// </summary>
     /// <param name="input">The byte[] to turn into the string</param>
     /// <param name="format">The format to use for each byte</param>
-    public static string ToHexString(this byte[] input, string format = "X2")
+    public static string? ToHexString(this byte[]? input, string format = "X2")
     {
         if (input == null)
         {

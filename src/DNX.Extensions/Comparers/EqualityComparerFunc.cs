@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 namespace DNX.Extensions.Comparers;
 
+#nullable enable
+
 /// <summary>
 /// Class EqualityComparerFunc.
 /// </summary>
@@ -10,10 +12,10 @@ namespace DNX.Extensions.Comparers;
 /// <seealso cref="System.Collections.Generic.IEqualityComparer{T}" />
 public class EqualityComparerFunc<T> : IEqualityComparer<T>
 {
-    private readonly Func<T, T, bool> _func;
+    private readonly Func<T?, T?, bool> _func;
     private readonly Func<T, int> _hash;
 
-    private EqualityComparerFunc(Func<T, T, bool> func, Func<T, int> hash)
+    private EqualityComparerFunc(Func<T?, T?, bool> func, Func<T, int> hash)
     {
         _func = func;
         _hash = hash;
@@ -25,7 +27,7 @@ public class EqualityComparerFunc<T> : IEqualityComparer<T>
     /// <param name="x">The first object to compare.</param>
     /// <param name="y">The second object to compare.</param>
     /// <returns>true if the specified objects are equal; otherwise, false.</returns>
-    public bool Equals(T x, T y)
+    public bool Equals(T? x, T? y)
     {
         return _func(x, y);
     }
@@ -50,7 +52,7 @@ public class EqualityComparerFunc<T> : IEqualityComparer<T>
     /// would hash differently, use the <see cref="Create(Func{T, T, bool}, Func{T, int})"/> overload with a
     /// matching hash function instead, to satisfy the Equals/GetHashCode contract.
     /// </remarks>
-    public static EqualityComparerFunc<T> Create(Func<T, T, bool> func)
+    public static EqualityComparerFunc<T> Create(Func<T?, T?, bool> func)
     {
         return new EqualityComparerFunc<T>(func, obj => obj == null ? 0 : EqualityComparer<T>.Default.GetHashCode(obj));
     }
@@ -61,7 +63,7 @@ public class EqualityComparerFunc<T> : IEqualityComparer<T>
     /// <param name="func">The equality function.</param>
     /// <param name="hash">The hash function.</param>
     /// <returns>ActionEqualityComparer&lt;T&gt;.</returns>
-    public static EqualityComparerFunc<T> Create(Func<T, T, bool> func, Func<T, int> hash)
+    public static EqualityComparerFunc<T> Create(Func<T?, T?, bool> func, Func<T, int> hash)
     {
         return new EqualityComparerFunc<T>(func, hash);
     }
