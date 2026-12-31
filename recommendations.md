@@ -10,6 +10,18 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ### Needs a decision
 
+- **`ProducerConsumerQueue.Dispose()` throws `NullReferenceException` when called twice.** Verified
+  by running it: one `Dispose()` is fine, a second throws. `Dispose` enqueues a null item as the
+  consumer's exit signal, which reaches `EnqueueItems(null)`, which calls `_queuedItems.Clear()` -
+  and `_queuedItems` was already set to null by the first shutdown. The `else` branch immediately
+  below guards for precisely this (`if (_queuedItems != null)`), so again the test is present on one
+  path and missing on the other.
+  - This one is worth more than the invariant: `IDisposable.Dispose` is required to be callable more
+    than once without throwing, so a `using` block plus an explicit `Dispose()`, or any
+    double-disposal in a finaliser path, hits it.
+  - A one-line `?.` fixes it, but it is still a behaviour change, so it is recorded rather than
+    applied. The call site is marked with a comment pointing here.
+
 - **`DictionaryExtensions` cannot be annotated without a `where TK : notnull` constraint.**
   `MergeUnique`, `MergeFirst` and `MergeLast` all build a `Dictionary<TK, TV>`, and
   `Dictionary<TKey, TValue>` requires `TKey : notnull`, so an unconstrained `TK` raises CS8714. The

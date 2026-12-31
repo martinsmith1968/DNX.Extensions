@@ -3,6 +3,8 @@ using System.Numerics;
 
 namespace DNX.Extensions.Conversion;
 
+#nullable enable
+
 public static class BigIntegerExtensions
 {
     /// <summary>

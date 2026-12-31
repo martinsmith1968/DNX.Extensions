@@ -6,6 +6,8 @@ using System.Threading;
 
 namespace DNX.Extensions.Threading.Mutexes;
 
+#nullable enable
+
 /// <inheritdoc />
 /// <summary>
 /// Class Mutex.

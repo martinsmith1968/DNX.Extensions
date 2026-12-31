@@ -3,6 +3,8 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Threading;
 
+#nullable enable
+
 /// <summary>
 /// Generic parameterized delegate.
 /// </summary>

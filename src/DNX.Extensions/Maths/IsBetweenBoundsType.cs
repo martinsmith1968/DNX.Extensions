@@ -1,5 +1,7 @@
 namespace DNX.Extensions.Maths;
 
+#nullable enable
+
 /// <summary>
 /// Enum IsBetweenBoundsType
 /// </summary>
@@ -52,7 +54,7 @@ public static class IsBetweenTypeExtensions
     /// </summary>
     /// <param name="boundsType">Type of the bounds.</param>
     /// <returns>System.String.</returns>
-    public static string GetLimitDescriptionFormat(this IsBetweenBoundsType boundsType)
+    public static string? GetLimitDescriptionFormat(this IsBetweenBoundsType boundsType)
     {
         return boundsType switch
         {

@@ -8,6 +8,8 @@ using DNX.Extensions.Arrays;
 
 namespace DNX.Extensions.Conversion;
 
+#nullable enable
+
 /// <summary>
 /// Extensions for working with Guids
 /// </summary>

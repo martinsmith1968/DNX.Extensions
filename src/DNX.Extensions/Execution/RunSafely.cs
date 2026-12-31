@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 
 namespace DNX.Extensions.Execution;
 
+#nullable enable
+
 /// <summary>
 /// Execute code without having to implement try...catch
 /// </summary>
@@ -13,7 +15,7 @@ public class RunSafely
     /// Invokes the exception handler, tracing (rather than silently discarding) any exception
     /// the handler itself throws.
     /// </summary>
-    private static void InvokeExceptionHandler(Action<Exception> exceptionHandler, Exception ex)
+    private static void InvokeExceptionHandler(Action<Exception>? exceptionHandler, Exception ex)
     {
         try
         {
@@ -30,7 +32,7 @@ public class RunSafely
     /// </summary>
     /// <param name="action">The action.</param>
     /// <param name="exceptionHandler">The exception handler.</param>
-    public static void Execute(Action action, Action<Exception> exceptionHandler = null)
+    public static void Execute(Action action, Action<Exception>? exceptionHandler = null)
     {
         try
         {
@@ -49,7 +51,7 @@ public class RunSafely
     /// <param name="func">The function.</param>
     /// <param name="exceptionHandler">The exception handler.</param>
     /// <returns>T.</returns>
-    public static T Execute<T>(Func<T> func, Action<Exception> exceptionHandler = null)
+    public static T? Execute<T>(Func<T> func, Action<Exception>? exceptionHandler = null)
     {
         return Execute(func, default, exceptionHandler);
     }
@@ -62,7 +64,7 @@ public class RunSafely
     /// <param name="defaultValue">The default value.</param>
     /// <param name="exceptionHandler">The exception handler.</param>
     /// <returns>T.</returns>
-    public static T Execute<T>(Func<T> func, T defaultValue, Action<Exception> exceptionHandler = null)
+    public static T Execute<T>(Func<T> func, T defaultValue, Action<Exception>? exceptionHandler = null)
     {
         try
         {
@@ -81,7 +83,7 @@ public class RunSafely
     /// </summary>
     /// <param name="task">The task.</param>
     /// <param name="exceptionHandler">The exception handler.</param>
-    public static async Task ExecuteAsync(Task task, Action<Exception> exceptionHandler = null)
+    public static async Task ExecuteAsync(Task task, Action<Exception>? exceptionHandler = null)
     {
         try
         {
@@ -106,7 +108,7 @@ public class RunSafely
     /// <param name="task">The task.</param>
     /// <param name="exceptionHandler">The exception handler.</param>
     /// <returns>Task&lt;T&gt;.</returns>
-    public static async Task<T> ExecuteAsync<T>(Task<T> task, Action<Exception> exceptionHandler = null)
+    public static async Task<T?> ExecuteAsync<T>(Task<T?> task, Action<Exception>? exceptionHandler = null)
     {
         return await ExecuteAsync(task, default, exceptionHandler);
     }
@@ -119,7 +121,7 @@ public class RunSafely
     /// <param name="defaultValue">The default value.</param>
     /// <param name="exceptionHandler">The exception handler.</param>
     /// <returns>Task&lt;T&gt;.</returns>
-    public static async Task<T> ExecuteAsync<T>(Task<T> task, T defaultValue, Action<Exception> exceptionHandler = null)
+    public static async Task<T> ExecuteAsync<T>(Task<T> task, T defaultValue, Action<Exception>? exceptionHandler = null)
     {
         try
         {

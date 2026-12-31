@@ -65,7 +65,10 @@ public static partial class Guard
             val,
             string.Format("{0} must be {1}",
                 paramName,
-                string.Format(boundsType.GetLimitDescriptionFormat(),
+                // GetLimitDescriptionFormat returns null only for a boundsType outside the
+                // enum, which string.Format then reports as ArgumentNullException - diagnosable,
+                // so within the never-NRE invariant.
+                string.Format(boundsType.GetLimitDescriptionFormat()!,
                     MathsUInt16Extensions.GetLowerBound(bound1, bound2, allowEitherOrder),
                     MathsUInt16Extensions.GetUpperBound(bound1, bound2, allowEitherOrder)
                     )

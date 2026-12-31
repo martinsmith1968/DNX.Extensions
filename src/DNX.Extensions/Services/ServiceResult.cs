@@ -2,6 +2,8 @@ using System;
 
 namespace DNX.Extensions.Services;
 
+#nullable enable
+
 /// <summary>
 /// A container for the result of a decoupled service operation.
 /// </summary>
@@ -10,8 +12,8 @@ namespace DNX.Extensions.Services;
 /// </remarks>
 public readonly struct ServiceResult<T>
 {
-    public T Data { get; }
-    public Exception Error { get; }
+    public T? Data { get; }
+    public Exception? Error { get; }
     public bool IsSuccess => Error == null;
 
     public ServiceResult(T data)

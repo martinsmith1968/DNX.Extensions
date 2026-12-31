@@ -2,15 +2,17 @@ using System;
 
 namespace DNX.Extensions.Providers;
 
+#nullable enable
+
 /// <summary>
 /// Class FormatProviderFunc.
 /// </summary>
 /// <seealso cref="System.IFormatProvider" />
 public class FormatProviderFunc : IFormatProvider
 {
-    private readonly Func<Type, object> _func;
+    private readonly Func<Type?, object?> _func;
 
-    private FormatProviderFunc(Func<Type, object> func)
+    private FormatProviderFunc(Func<Type?, object?> func)
     {
         _func = func;
     }
@@ -20,7 +22,7 @@ public class FormatProviderFunc : IFormatProvider
     /// </summary>
     /// <param name="formatType">An object that specifies the type of format object to return.</param>
     /// <returns>An instance of the object specified by <paramref name="formatType" />, if the <see cref="T:System.IFormatProvider" /> implementation can supply that type of object; otherwise, null.</returns>
-    public object GetFormat(Type formatType)
+    public object? GetFormat(Type? formatType)
     {
         return _func(formatType);
     }
@@ -30,7 +32,7 @@ public class FormatProviderFunc : IFormatProvider
     /// </summary>
     /// <param name="func">The function.</param>
     /// <returns>FormatProviderFunc.</returns>
-    public static FormatProviderFunc Create(Func<Type, object> func)
+    public static FormatProviderFunc Create(Func<Type?, object?> func)
     {
         return new FormatProviderFunc(func);
     }

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 namespace DNX.Extensions.Threading;
 
+#nullable enable
+
 /// <summary>
 /// Class ProducerConsumerQueueAction.
 /// </summary>
@@ -13,13 +15,13 @@ public class ProducerConsumerQueueAction<T> : ProducerConsumerQueue<T> where T :
     /// <summary>
     /// The action
     /// </summary>
-    private readonly Action<T> _action;
+    private readonly Action<T?> _action;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ProducerConsumerQueueAction{T}" /> class.
     /// </summary>
     /// <param name="action">The action.</param>
-    public ProducerConsumerQueueAction(Action<T> action)
+    public ProducerConsumerQueueAction(Action<T?> action)
         : base()
     {
         _action = action;
@@ -30,7 +32,7 @@ public class ProducerConsumerQueueAction<T> : ProducerConsumerQueue<T> where T :
     /// </summary>
     /// <param name="action">The action.</param>
     /// <param name="autoCleanUp">if set to <c>true</c> [automatic clean up].</param>
-    public ProducerConsumerQueueAction(Action<T> action, bool autoCleanUp)
+    public ProducerConsumerQueueAction(Action<T?> action, bool autoCleanUp)
         : base(autoCleanUp)
     {
         _action = action;
@@ -43,7 +45,7 @@ public class ProducerConsumerQueueAction<T> : ProducerConsumerQueue<T> where T :
     /// <param name="autoCleanUp">if set to <c>true</c> [automatic clean up].</param>
     /// <param name="timeout">The timeout.</param>
     /// <param name="comparer">The comparer.</param>
-    public ProducerConsumerQueueAction(Action<T> action, bool autoCleanUp, TimeSpan timeout, IComparer<T> comparer)
+    public ProducerConsumerQueueAction(Action<T?> action, bool autoCleanUp, TimeSpan timeout, IComparer<T>? comparer)
         : base(autoCleanUp, timeout, comparer)
     {
         _action = action;
@@ -53,7 +55,7 @@ public class ProducerConsumerQueueAction<T> : ProducerConsumerQueue<T> where T :
     /// Method for processing a queued item after being picked up by the Queue handler
     /// </summary>
     /// <param name="item">The item to be processed</param>
-    protected override void ProcessItem(T item)
+    protected override void ProcessItem(T? item)
     {
         _action(item);
     }

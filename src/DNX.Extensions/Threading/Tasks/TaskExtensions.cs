@@ -8,6 +8,8 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Threading.Tasks;
 
+#nullable enable
+
 /// <summary>
 /// Task Extensions
 /// </summary>
@@ -83,14 +85,14 @@ public static class TaskExtensions
     /// </summary>
     /// <param name="task">The task.</param>
     /// <param name="exceptionHandler">The exception handler.</param>
-    public static void FireAndForget(this Task task, Action<Exception> exceptionHandler = null)
+    public static void FireAndForget(this Task task, Action<Exception>? exceptionHandler = null)
     {
         Guard.IsNotNull(task);
 
         _ = FireAndForgetAsync(task, exceptionHandler);
     }
 
-    private static async Task FireAndForgetAsync(Task task, Action<Exception> exceptionHandler)
+    private static async Task FireAndForgetAsync(Task task, Action<Exception>? exceptionHandler)
     {
         try
         {
