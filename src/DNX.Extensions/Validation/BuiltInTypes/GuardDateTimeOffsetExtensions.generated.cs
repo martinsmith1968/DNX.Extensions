@@ -10,6 +10,8 @@ using DNX.Extensions.Reflection;
 
 namespace DNX.Extensions.Validation.BuiltInTypes;
 
+#nullable enable
+
 
 /// <summary>
 /// Guard Extensions.
@@ -23,7 +25,7 @@ public static partial class Guard
     /// <param name="min">minimum allowed value</param>
     /// <param name="max">maximum allowed value</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
-    public static void IsBetween(DateTimeOffset val, DateTimeOffset min, DateTimeOffset max, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsBetween(DateTimeOffset val, DateTimeOffset min, DateTimeOffset max, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
         IsBetween(val, min, max, IsBetweenBoundsType.Inclusive, paramName);
     }
@@ -36,7 +38,7 @@ public static partial class Guard
     /// <param name="max">The maximum.</param>
     /// <param name="boundsType">Type of the bounds.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
-    public static void IsBetween(DateTimeOffset val, DateTimeOffset min, DateTimeOffset max, IsBetweenBoundsType boundsType, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsBetween(DateTimeOffset val, DateTimeOffset min, DateTimeOffset max, IsBetweenBoundsType boundsType, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
         IsBetween(val, min, max, false, boundsType, paramName);
     }
@@ -51,7 +53,7 @@ public static partial class Guard
     /// <param name="boundsType">Type of the bounds.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-    public static void IsBetween(DateTimeOffset val, DateTimeOffset bound1, DateTimeOffset bound2, bool allowEitherOrder, IsBetweenBoundsType boundsType, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsBetween(DateTimeOffset val, DateTimeOffset bound1, DateTimeOffset bound2, bool allowEitherOrder, IsBetweenBoundsType boundsType, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
         if (val.IsBetween(bound1, bound2, allowEitherOrder, boundsType))
         {

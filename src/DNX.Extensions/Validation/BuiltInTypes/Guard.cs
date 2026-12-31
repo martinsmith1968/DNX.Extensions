@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
 using DNX.Extensions.Linq;
@@ -8,6 +9,8 @@ using DNX.Extensions.Reflection;
 // ReSharper disable InvertIf
 
 namespace DNX.Extensions.Validation.BuiltInTypes;
+
+#nullable enable
 
 /// <summary>
 /// Guard Extensions.
@@ -32,7 +35,7 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-    public static void IsTrue(bool val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsTrue(bool val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
         if (val)
         {
@@ -95,7 +98,7 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentOutOfRangeException"></exception>
-    public static void IsFalse(bool val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsFalse(bool val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
         if (!val)
         {
@@ -162,7 +165,7 @@ public static partial class Guard
 #if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsNotNull, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
-    public static void IsNotNull<T>(T val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsNotNull<T>([NotNull] T? val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
         where T : class
     {
         if (val == null)
@@ -219,7 +222,7 @@ public static partial class Guard
 #else
     [Obsolete(Obsoletions.GuardExpressionFormWithValue)]
 #endif
-    public static void IsNotNull<T>(Expression<Func<T>> exp, T val)
+    public static void IsNotNull<T>(Expression<Func<T>> exp, [NotNull] T? val)
         where T : class
     {
         IsNotNull(val, ExpressionExtensions.GetMemberName(exp));
@@ -234,9 +237,12 @@ public static partial class Guard
 #if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsNotNullOrEmpty, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
-    public static void IsNotNullOrEmpty(string val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsNotNullOrEmpty([NotNull] string? val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
-        if (string.IsNullOrEmpty(val))
+        // The null test is redundant beside string.IsNullOrEmpty, and is here so the
+        // [NotNull] post-condition is provable on netstandard2.0, whose reference assembly
+        // does not annotate it.
+        if (val == null || string.IsNullOrEmpty(val))
         {
             throw new ArgumentException(
                 $"{paramName} must not be null or empty", paramName
@@ -286,7 +292,7 @@ public static partial class Guard
 #else
     [Obsolete(Obsoletions.GuardExpressionFormWithValue)]
 #endif
-    public static void IsNotNullOrEmpty(Expression<Func<string>> exp, string val)
+    public static void IsNotNullOrEmpty(Expression<Func<string>> exp, [NotNull] string? val)
     {
         IsNotNullOrEmpty(val, ExpressionExtensions.GetMemberName(exp));
     }
@@ -298,7 +304,7 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="System.ArgumentException"></exception>
-    public static void IsNotNullOrEmpty<T>(IEnumerable<T> val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsNotNullOrEmpty<T>([NotNull] IEnumerable<T>? val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
         if (!val.HasAny())
         {
@@ -352,7 +358,7 @@ public static partial class Guard
 #else
     [Obsolete(Obsoletions.GuardExpressionFormWithValue)]
 #endif
-    public static void IsNotNullOrEmpty<T>(Expression<Func<IEnumerable<T>>> exp, IEnumerable<T> val)
+    public static void IsNotNullOrEmpty<T>(Expression<Func<IEnumerable<T>>> exp, [NotNull] IEnumerable<T>? val)
     {
         IsNotNullOrEmpty(val, ExpressionExtensions.GetMemberName(exp));
     }
@@ -366,9 +372,12 @@ public static partial class Guard
 #if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsNotNullOrWhitespace, false, DiagnosticId = Obsoletions.GuardNullChecksDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
-    public static void IsNotNullOrWhitespace(string val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsNotNullOrWhitespace([NotNull] string? val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
-        if (string.IsNullOrWhiteSpace(val))
+        // The null test is redundant beside string.IsNullOrWhiteSpace, and is here so the
+        // [NotNull] post-condition is provable on netstandard2.0, whose reference assembly
+        // does not annotate it.
+        if (val == null || string.IsNullOrWhiteSpace(val))
         {
             throw new ArgumentException(
                 $"{paramName} must not be null or whitespace", paramName
@@ -418,7 +427,7 @@ public static partial class Guard
 #else
     [Obsolete(Obsoletions.GuardExpressionFormWithValue)]
 #endif
-    public static void IsNotNullOrWhitespace(Expression<Func<string>> exp, string val)
+    public static void IsNotNullOrWhitespace(Expression<Func<string>> exp, [NotNull] string? val)
     {
         IsNotNullOrWhitespace(val, ExpressionExtensions.GetMemberName(exp));
     }
@@ -434,7 +443,7 @@ public static partial class Guard
 #if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsGreaterThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
-    public static void IsGreaterThan<T>(T val, T min, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsGreaterThan<T>(T val, T min, [CallerArgumentExpression(nameof(val))] string? paramName = null)
         where T : struct, IComparable<T>
     {
         if (val.CompareTo(min) > 0)
@@ -512,7 +521,7 @@ public static partial class Guard
 #if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsGreaterThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
-    public static void IsGreaterThanOrEqualTo<T>(T val, T min, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsGreaterThanOrEqualTo<T>(T val, T min, [CallerArgumentExpression(nameof(val))] string? paramName = null)
         where T : struct, IComparable<T>
     {
         if (val.CompareTo(min) >= 0)
@@ -590,7 +599,7 @@ public static partial class Guard
 #if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsLessThan, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
-    public static void IsLessThan<T>(T val, T max, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsLessThan<T>(T val, T max, [CallerArgumentExpression(nameof(val))] string? paramName = null)
         where T : struct, IComparable<T>
     {
         if (val.CompareTo(max) < 0)
@@ -668,7 +677,7 @@ public static partial class Guard
 #if NET8_0_OR_GREATER
     [Obsolete(Obsoletions.GuardIsLessThanOrEqualTo, false, DiagnosticId = Obsoletions.GuardComparisonsDiagId, UrlFormat = Obsoletions.UrlFormat)]
 #endif
-    public static void IsLessThanOrEqualTo<T>(T val, T max, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsLessThanOrEqualTo<T>(T val, T max, [CallerArgumentExpression(nameof(val))] string? paramName = null)
         where T : struct, IComparable<T>
     {
         if (val.CompareTo(max) <= 0)

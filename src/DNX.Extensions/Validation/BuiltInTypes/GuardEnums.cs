@@ -8,6 +8,8 @@ using DNX.Extensions.Reflection;
 
 namespace DNX.Extensions.Validation.BuiltInTypes;
 
+#nullable enable
+
 public static partial class Guard
 {
     /// <summary>
@@ -17,7 +19,7 @@ public static partial class Guard
     /// <param name="val">The value.</param>
     /// <param name="paramName">The argument name, captured from the call site. Pass explicitly only to override it.</param>
     /// <exception cref="ArgumentException"></exception>
-    public static void IsValidEnum<T>(T val, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsValidEnum<T>(T val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
         where T : struct, Enum
     {
         if (val.IsValidEnum())
@@ -90,7 +92,7 @@ public static partial class Guard
     /// collection expression instead - <c>Guard.IsEnumOneOf(status, [Status.Pending, Status.Active])</c>.
     /// </remarks>
     /// <exception cref="ArgumentException"></exception>
-    public static void IsEnumOneOf<T>(T val, IList<T> allowed, [CallerArgumentExpression(nameof(val))] string paramName = null)
+    public static void IsEnumOneOf<T>(T val, IList<T> allowed, [CallerArgumentExpression(nameof(val))] string? paramName = null)
         where T : struct, Enum
     {
         if (!val.IsValueOneOf(allowed))

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using DNX.Extensions.Comparers;
 
@@ -21,10 +22,12 @@ public static class EnumerableExtensions
     /// <param name="enumerable">The enumerable.</param>
     /// <returns><c>true</c> if the specified enumerable has any elements; otherwise, <c>false</c>.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static bool HasAny<T>(this IEnumerable<T> enumerable)
+#nullable enable
+    public static bool HasAny<T>([NotNullWhen(true)] this IEnumerable<T>? enumerable)
     {
         return enumerable != null && enumerable.Any();
     }
+#nullable restore
 
     /// <summary>
     /// Determines whether the specified enumerable has any elements that match the predicate and is not null
