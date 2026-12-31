@@ -2,6 +2,8 @@ using System.Reflection;
 
 namespace DNX.Extensions;
 
+#nullable enable
+
 /// <summary>
 /// Default values
 /// </summary>

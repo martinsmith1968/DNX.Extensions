@@ -1,5 +1,7 @@
 namespace DNX.Extensions;
 
+#nullable enable
+
 /// <summary>
 /// Diagnostic ids and message text for the APIs this library has deprecated.
 /// </summary>
