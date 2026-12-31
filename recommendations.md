@@ -61,6 +61,13 @@ original analysis have since been resolved (see "Resolved" below); the open item
     `x.Split(...).FirstOrDefault()`, typed `string?`. `Split` on a non-empty element always yields at
     least one entry, so indexing `[0]` is equivalent for every reachable input, but that is a code
     change rather than an annotation.
+  - **Two more files are blocked behind it**, found while annotating Strings:
+    `RegexStringExtensions` (a capture group that did not participate has no value, so
+    `ParseToKeyValuePair` wants `KeyValuePair<string?, string?>`, which then needs `ToDictionary`
+    over a nullable key - the same CS8714) and `Strings/Interpolation/*`
+    (`StringInterpolation.InterpolateWithAll` calls `DictionaryExtensions.MergeFirst` directly, and
+    `NamedInstance.ToDictionary` has to return `IDictionary<string, object?>` because
+    `AsDictionary` does). Both are otherwise ready and waiting on this one answer.
 
 - **`ReflectionExtensions.GetNestedPropertyValueByName` throws `NullReferenceException`**, which
   [the library's own invariant](README.md#this-library-never-throws-nullreferenceexception) forbids.
