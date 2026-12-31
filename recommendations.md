@@ -112,11 +112,18 @@ original analysis have since been resolved (see "Resolved" below); the open item
   `ArgumentException`). Every other array method in the file guards its arguments with `Guard`.
   Documented as-is in the XML docs for now, rather than changed - tightening it would alter which
   exception callers see.
-- Library targets `netstandard2.0;net8.0;net10.0` with `Nullable` disabled project-wide, despite
-  `LangVersion=Latest`. Several recently-added methods (`StreamExtensions.WriteAllText`,
-  `IO.PathExtensions.CombineWith`, `Guard.IsNotNullOrEmpty`, the `Retry` delegates) have
-  null-handling behavior that nullable annotations would make self-documenting at the call site.
-  A bigger, cross-cutting change - not a quick win.
+- **Nullable annotations: in progress on `feature/nullable-annotations`.** The project-level
+  `<Nullable>disable</Nullable>` is still in place and stays there until the item above is answered -
+  the per-file `#nullable enable` route is what is being used, so the flag can only be flipped once
+  every file is covered. 75 of the 79 hand-written source files are annotated, plus all 49 generated
+  ones via their templates, with 0 warnings on all three target frameworks throughout. The four
+  outstanding files are `DictionaryExtensions`, `RegexStringExtensions` and the two under
+  `Strings/Interpolation`, all behind the `where TK : notnull` question.
+  - The rule the pass follows is now recorded in
+    [README.md](README.md#this-library-never-throws-nullreferenceexception): a nullable parameter is
+    one the code already checks, and a non-nullable reference parameter leaves null as the caller's
+    risk. Annotation has been behaviour-preserving throughout; anything needing a behaviour change
+    is recorded above rather than applied.
 - `MutexManager` (`src/DNX.Extensions/Threading/Mutexes/MutexManager.cs`) has no dedicated test
   file of its own - it's exercised via `tests/DNX.Extensions.Tests/Threading/MutexTests.cs`
   instead (`Acquire`, `AcquireNoWait`, `CanAcquire` are all covered there). Cosmetic at most; not
