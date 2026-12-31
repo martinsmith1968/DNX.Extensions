@@ -10,19 +10,11 @@ namespace DNX.Extensions.Tests.Conversion.BuiltInTypes.TestsDataSource;
 
 public class ConversionBoolExtensionsTestsDataSource
 {
-        private static readonly bool IsSigned = !(
-                                            "bool".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-                                            || "bool".Equals("byte", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool HasDecimalPlaces = (
-                                            "bool".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "bool".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            || "bool".Equals("decimal", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool UsesExponentApproximations = !(
-                                            "bool".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "bool".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            );
+        // Decided in BuildData.ps1 and substituted in as literals - see the lists there for which
+        // types each is true of. These were runtime comparisons against the type's own name.
+        private const bool IsSigned = true;
+        private const bool HasDecimalPlaces = false;
+        private const bool UsesExponentApproximations = false;
 
         private static bool CreateValue(string text)
         {

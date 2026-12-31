@@ -10,19 +10,11 @@ namespace DNX.Extensions.Tests.Conversion.BuiltInTypes.TestsDataSource;
 
 public class ConversionBigIntegerExtensionsTestsDataSource
 {
-        private static readonly bool IsSigned = !(
-                                            "System.Numerics.BigInteger".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-                                            || "System.Numerics.BigInteger".Equals("byte", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool HasDecimalPlaces = (
-                                            "System.Numerics.BigInteger".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "System.Numerics.BigInteger".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            || "System.Numerics.BigInteger".Equals("decimal", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool UsesExponentApproximations = !(
-                                            "System.Numerics.BigInteger".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "System.Numerics.BigInteger".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            );
+        // Decided in BuildData.ps1 and substituted in as literals - see the lists there for which
+        // types each is true of. These were runtime comparisons against the type's own name.
+        private const bool IsSigned = true;
+        private const bool HasDecimalPlaces = false;
+        private const bool UsesExponentApproximations = false;
 
         private static System.Numerics.BigInteger CreateValue(string text)
         {

@@ -10,19 +10,11 @@ namespace DNX.Extensions.Tests.Conversion.BuiltInTypes.TestsDataSource;
 
 public class ConversionInt16ExtensionsTestsDataSource
 {
-        private static readonly bool IsSigned = !(
-                                            "short".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-                                            || "short".Equals("byte", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool HasDecimalPlaces = (
-                                            "short".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "short".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            || "short".Equals("decimal", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool UsesExponentApproximations = !(
-                                            "short".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "short".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            );
+        // Decided in BuildData.ps1 and substituted in as literals - see the lists there for which
+        // types each is true of. These were runtime comparisons against the type's own name.
+        private const bool IsSigned = true;
+        private const bool HasDecimalPlaces = false;
+        private const bool UsesExponentApproximations = false;
 
         private static short CreateValue(string text)
         {
@@ -67,7 +59,7 @@ public class ConversionInt16ExtensionsTestsDataSource
             { "abcdef", false },
             { "1,000", HasDecimalPlaces },
             { new BigInteger(short.MaxValue).ToString(), true },
-            { (new BigInteger(short.MaxValue) + 1).ToString(), !UsesExponentApproximations },
+            { (new BigInteger(short.MaxValue) + 1).ToString(), UsesExponentApproximations },
         };
     }
 

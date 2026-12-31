@@ -22,18 +22,6 @@ original analysis have since been resolved (see "Resolved" below); the open item
   `IO.PathExtensions.CombineWith`, `Guard.IsNotNullOrEmpty`, the `Retry` delegates) have
   null-handling behavior that nullable annotations would make self-documenting at the call site.
   A bigger, cross-cutting change - not a quick win.
-- The `IsSigned` / `HasDecimalPlaces` / `UsesExponentApproximations` flags in
-  `ConvertExtensionsTestsDataSource.Template.cs` are still computed at *runtime*, by comparing the
-  type's own name as a string (`"__Type__".StartsWith("U", ...)`). Whether `uint` is signed is
-  settled before a line is generated. Now that `BuildAll.ps1` can resolve conditionals, these could
-  become generation-time values, but they are test-data flags only and nothing depends on the
-  distinction being cheap.
-- Two tests assert that something has *not* happened after a fixed wait, so on a slow runner they
-  pass without exercising the behaviour at all - `ProducerConsumerQueueTests.cs:242`
-  (`Thread.Sleep(50)` then `processed.IsSet.ShouldBeFalse()`) and `TaskExtensionsTests.cs:123`
-  (`await Task.Delay(50)` then `caught.ShouldBeNull()`). Neither can fail spuriously, so this is
-  about coverage rather than flakiness; fixing means asserting something positive about the
-  deferral instead of the absence of an effect.
 - `MutexManager` (`src/DNX.Extensions/Threading/Mutexes/MutexManager.cs`) has no dedicated test
   file of its own - it's exercised via `tests/DNX.Extensions.Tests/Threading/MutexTests.cs`
   instead (`Acquire`, `AcquireNoWait`, `CanAcquire` are all covered there). Cosmetic at most; not
@@ -47,6 +35,34 @@ original analysis have since been resolved (see "Resolved" below); the open item
   (PR #36): 18,494 lines of generated output down to 14,642, with the same 12,630 tests passing. The
   pipeline review that set this out is [docs/CodeGeneration.md](docs/CodeGeneration.md) (2026-12-28),
   including why Roslyn source generators and T4 were both rejected.
+- **Test-data flags were computed at runtime** - `IsSigned` / `HasDecimalPlaces` /
+  `UsesExponentApproximations` in `ConvertExtensionsTestsDataSource.Template.cs` decided whether, say,
+  `uint` is signed by comparing the type's own name as a string (`"__Type__".StartsWith("U", ...)`)
+  in the generated code, although it is settled long before a line is generated. They are now
+  derived in `BuildData.ps1` and substituted in as `private const bool` literals. No engine change
+  was needed: `Update-TagsInText` already turns every key of a `$build_data` entry into a `__Tag__`.
+  - Verified the generated values match the old rules for all 17 types, one by one.
+  - `Resolve-TemplateConditionals` was the other candidate, and is the wrong tool here - it matches a
+    single symbol per `#if`, so "unsigned" would have taken a four-branch `#elif` chain repeating the
+    same line. Facts about a type belong in the data file; conditionals are for differences in
+    *shape*.
+  - `UsesExponentApproximations` was inverted - defined as `!(float || double)` and used as
+    `!UsesExponentApproximations`, so the name claimed the opposite of what the flag held. It now
+    reads in the positive sense, true for the two types that do approximate.
+- **Two tests asserted that something had *not* happened after a fixed wait**, so on a slow runner
+  they passed without exercising the behaviour at all. Neither could fail spuriously, so this was
+  coverage rather than flakiness. Both now wait on a positive signal instead:
+  - `ProducerConsumerQueueTests.Queue_can_defer_items_until_the_can_handle_hook_allows_them` slept
+    50ms and then asserted the item had not been processed - which held equally if the consumer
+    thread had not yet looked at it. The `canHandle` hook now signals when it turns the item down,
+    and the test waits for that before asserting. The wait is load-bearing: if the hook were ever
+    bypassed it would time out rather than the assertion passing vacuously.
+  - `TaskExtensionsTests.Swallows_a_cancelled_task_without_invoking_the_exception_handler` delayed
+    50ms and then asserted nothing was reported. It now runs an already-faulted task through the
+    identical path first, as a control, and asserts that *did* report - which is sound because
+    awaiting an already-completed task never yields, so `FireAndForget`'s pipeline finishes before
+    the call returns. Confirmed by mutation: routing `OperationCanceledException` to the handler in
+    `RunSafely` fails the test on both target frameworks.
 - **`BuildAll.ps1` had unexplained fixed `Start-Sleep` calls** - two of them, 100ms each, run once
   per template and once per generated file: 122 sleeps, 12.2 of the 16.1 seconds a full run took.
   They were added to work around generated files occasionally being written as zero bytes. The cause

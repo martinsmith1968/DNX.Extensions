@@ -10,19 +10,11 @@ namespace DNX.Extensions.Tests.Conversion.BuiltInTypes.TestsDataSource;
 
 public class ConversionByteExtensionsTestsDataSource
 {
-        private static readonly bool IsSigned = !(
-                                            "byte".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-                                            || "byte".Equals("byte", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool HasDecimalPlaces = (
-                                            "byte".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "byte".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            || "byte".Equals("decimal", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool UsesExponentApproximations = !(
-                                            "byte".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "byte".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            );
+        // Decided in BuildData.ps1 and substituted in as literals - see the lists there for which
+        // types each is true of. These were runtime comparisons against the type's own name.
+        private const bool IsSigned = false;
+        private const bool HasDecimalPlaces = false;
+        private const bool UsesExponentApproximations = false;
 
         private static byte CreateValue(string text)
         {
@@ -67,7 +59,7 @@ public class ConversionByteExtensionsTestsDataSource
             { "abcdef", false },
             { "1,000", HasDecimalPlaces },
             { new BigInteger(byte.MaxValue).ToString(), true },
-            { (new BigInteger(byte.MaxValue) + 1).ToString(), !UsesExponentApproximations },
+            { (new BigInteger(byte.MaxValue) + 1).ToString(), UsesExponentApproximations },
         };
     }
 

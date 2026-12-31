@@ -10,19 +10,11 @@ namespace DNX.Extensions.Tests.Conversion.BuiltInTypes.TestsDataSource;
 
 public class ConversionDoubleExtensionsTestsDataSource
 {
-        private static readonly bool IsSigned = !(
-                                            "double".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-                                            || "double".Equals("byte", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool HasDecimalPlaces = (
-                                            "double".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "double".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            || "double".Equals("decimal", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool UsesExponentApproximations = !(
-                                            "double".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "double".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            );
+        // Decided in BuildData.ps1 and substituted in as literals - see the lists there for which
+        // types each is true of. These were runtime comparisons against the type's own name.
+        private const bool IsSigned = true;
+        private const bool HasDecimalPlaces = true;
+        private const bool UsesExponentApproximations = true;
 
         private static double CreateValue(string text)
         {
@@ -67,7 +59,7 @@ public class ConversionDoubleExtensionsTestsDataSource
             { "abcdef", false },
             { "1,000", HasDecimalPlaces },
             { new BigInteger(double.MaxValue).ToString(), true },
-            { (new BigInteger(double.MaxValue) + 1).ToString(), !UsesExponentApproximations },
+            { (new BigInteger(double.MaxValue) + 1).ToString(), UsesExponentApproximations },
         };
     }
 

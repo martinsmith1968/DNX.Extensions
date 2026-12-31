@@ -10,19 +10,11 @@ namespace DNX.Extensions.Tests.Conversion.BuiltInTypes.TestsDataSource;
 
 public class ConversionDateTimeOffsetExtensionsTestsDataSource
 {
-        private static readonly bool IsSigned = !(
-                                            "DateTimeOffset".StartsWith("U", StringComparison.OrdinalIgnoreCase)
-                                            || "DateTimeOffset".Equals("byte", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool HasDecimalPlaces = (
-                                            "DateTimeOffset".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "DateTimeOffset".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            || "DateTimeOffset".Equals("decimal", StringComparison.OrdinalIgnoreCase)
-                                            );
-        private static readonly bool UsesExponentApproximations = !(
-                                            "DateTimeOffset".Equals("float", StringComparison.OrdinalIgnoreCase)
-                                            || "DateTimeOffset".Equals("double", StringComparison.OrdinalIgnoreCase)
-                                            );
+        // Decided in BuildData.ps1 and substituted in as literals - see the lists there for which
+        // types each is true of. These were runtime comparisons against the type's own name.
+        private const bool IsSigned = true;
+        private const bool HasDecimalPlaces = false;
+        private const bool UsesExponentApproximations = false;
 
         private static DateTimeOffset CreateValue(string text)
         {
