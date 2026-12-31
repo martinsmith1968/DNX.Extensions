@@ -173,8 +173,9 @@ public static class EnumerationExtensions
     /// <returns>A string representing the friendly name</returns>
     public static string GetDescriptionOrName(this Enum value, bool inherit)
     {
+        // CoalesceNullWith falls back to the name, so the result cannot be null.
         return value.GetDescription()
-            .CoalesceNullWith(value.ToString());
+            .CoalesceNullWith(value.ToString())!;
     }
 
     /// <summary>

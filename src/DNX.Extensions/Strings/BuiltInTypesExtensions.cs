@@ -1,5 +1,7 @@
 namespace DNX.Extensions.Strings;
 
+#nullable enable
+
 public static class BuiltInTypesExtensions
 {
     /// <summary>

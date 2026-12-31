@@ -145,8 +145,9 @@ public static class DirectoryInfoExtensions
         return Path.GetRelativePath(basePath, fullPath);
 #else
         // Require trailing path separator for path
-        fullPath = fullPath.EnsureEndsWith(Path.DirectorySeparatorChar.ToString());
-        basePath = basePath.EnsureEndsWith(Path.DirectorySeparatorChar.ToString());
+        // FullName is never null or empty, so appending a separator cannot produce a null.
+        fullPath = fullPath.EnsureEndsWith(Path.DirectorySeparatorChar.ToString())!;
+        basePath = basePath.EnsureEndsWith(Path.DirectorySeparatorChar.ToString())!;
 
         var baseUri = new Uri(basePath);
         var fullUri = new Uri(fullPath);

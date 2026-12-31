@@ -10,6 +10,30 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ### Needs a decision
 
+- **`StringExtensions.IsValidNumber()` throws `NullReferenceException` in any process that has not
+  set `CultureInfo.DefaultThreadCurrentCulture`** - which is every process by default, since that
+  property starts out null. The parameterless overload passes it straight to
+  `BuildNumberValidationRegexForCulture`, which dereferences `cultureInfo.NumberFormat` six times.
+  Verified by running it:
+
+  ```
+  DefaultThreadCurrentCulture is null: True
+  THREW "123".IsValidNumber()  [no culture set]                        -> NullReferenceException
+  OK    "123".IsValidNumber()  [after setting DefaultThreadCurrentCulture] -> True
+  ```
+
+  - **This is the most serious of the findings**: it is not an edge case but the default state, so
+    the parameterless overload is unusable as shipped unless the consumer happens to have set a
+    thread culture.
+  - It survived because the test masks it. `Test_IsValidNumber_default_culture` assigns
+    `CultureInfo.DefaultThreadCurrentCulture` in its own `try` before calling, so the one case it is
+    named for - no culture set - is the one case it never exercises. The `null` and `""` rows pass
+    only because the empty-text check returns before the culture is read.
+  - The fix is a fallback (`cultureInfo ?? CultureInfo.CurrentCulture`, which is what
+    `DefaultThreadCurrentCulture` is a deliberate override *of*), plus a test that does not set the
+    property. Both are behaviour changes, hence recorded rather than applied. The call site carries a
+    comment pointing here.
+
 - **`ProducerConsumerQueue.Dispose()` throws `NullReferenceException` when called twice.** Verified
   by running it: one `Dispose()` is fine, a second throws. `Dispose` enqueues a null item as the
   consumer's exit signal, which reaches `EnqueueItems(null)`, which calls `_queuedItems.Clear()` -
