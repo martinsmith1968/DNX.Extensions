@@ -3,6 +3,8 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.IO;
 
+#nullable enable
+
 /// <summary>
 /// Path Extensions
 /// </summary>

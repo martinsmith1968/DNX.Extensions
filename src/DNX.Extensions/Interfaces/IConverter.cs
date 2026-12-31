@@ -1,5 +1,7 @@
 namespace DNX.Extensions.Interfaces;
 
+#nullable enable
+
 /// <summary>
 /// Converter Interface for transposing objects between 2 types
 /// </summary>

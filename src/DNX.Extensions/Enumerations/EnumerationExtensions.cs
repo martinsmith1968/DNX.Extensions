@@ -10,6 +10,8 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Enumerations;
 
+#nullable enable
+
 /// <summary>
 /// Enum Extensions
 /// </summary>
@@ -81,7 +83,7 @@ public static class EnumerationExtensions
     /// <typeparam name="T"></typeparam>
     /// <param name="value">The value.</param>
     /// <returns>IList&lt;T&gt;.</returns>
-    public static IList<T> GetAttributes<T>(this Enum value)
+    public static IList<T>? GetAttributes<T>(this Enum value)
     {
         return value.GetAttributes<T>(false);
     }
@@ -93,7 +95,7 @@ public static class EnumerationExtensions
     /// <param name="value">The value.</param>
     /// <param name="inherit">if set to <c>true</c> [inherit].</param>
     /// <returns>IList&lt;T&gt;.</returns>
-    public static IList<T> GetAttributes<T>(this Enum value, bool inherit)
+    public static IList<T>? GetAttributes<T>(this Enum value, bool inherit)
     {
         var type = value.GetType();
 
@@ -111,7 +113,7 @@ public static class EnumerationExtensions
     /// <typeparam name="T"></typeparam>
     /// <param name="value">The value.</param>
     /// <returns>T.</returns>
-    public static T GetAttribute<T>(this Enum value)
+    public static T? GetAttribute<T>(this Enum value)
     {
         return value.GetAttribute<T>(false);
     }
@@ -123,11 +125,11 @@ public static class EnumerationExtensions
     /// <param name="value">The value.</param>
     /// <param name="inherit">if set to <c>true</c> [inherit].</param>
     /// <returns>T.</returns>
-    public static T GetAttribute<T>(this Enum value, bool inherit)
+    public static T? GetAttribute<T>(this Enum value, bool inherit)
     {
         var attributes = value.GetAttributes<T>(inherit);
 
-        return attributes.FirstOrDefault();
+        return attributes!.FirstOrDefault();
     }
 
     /// <summary>
@@ -135,7 +137,7 @@ public static class EnumerationExtensions
     /// </summary>
     /// <param name="value">The value.</param>
     /// <returns>System.String.</returns>
-    public static string GetDescription(this Enum value)
+    public static string? GetDescription(this Enum value)
     {
         return value.GetDescription(false);
     }
@@ -146,7 +148,7 @@ public static class EnumerationExtensions
     /// <param name="value">The value.</param>
     /// <param name="inherit">if set to <c>true</c> [inherit].</param>
     /// <returns>System.String.</returns>
-    public static string GetDescription(this Enum value, bool inherit)
+    public static string? GetDescription(this Enum value, bool inherit)
     {
         var descriptionAttributes = value.GetAttributes<DescriptionAttribute>(inherit);
 
@@ -193,7 +195,7 @@ public static class EnumerationExtensions
     /// <typeparam name="T"></typeparam>
     /// <param name="value">The enum Name.</param>
     /// <returns><c>true</c> if the specified value is valid; otherwise, <c>false</c>.</returns>
-    public static bool IsValidEnum<T>(this string value)
+    public static bool IsValidEnum<T>(this string? value)
         where T : struct, Enum
     {
         return value.IsValidEnum(typeof(T), false);
@@ -221,7 +223,7 @@ public static class EnumerationExtensions
     /// <returns><c>true</c> if [is valid enum] [the specified type]; otherwise, <c>false</c>.</returns>
     /// <exception cref="System.ArgumentNullException">type</exception>
     /// <exception cref="EnumTypeException"></exception>
-    public static bool IsValidEnum(this string value, Type type, bool ignoreCase)
+    public static bool IsValidEnum(this string? value, Type type, bool ignoreCase)
     {
         Guard.IsNotNull(type);
 

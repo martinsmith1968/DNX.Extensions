@@ -3,6 +3,8 @@ using System.Reflection;
 
 namespace DNX.Extensions.Assemblies;
 
+#nullable enable
+
 /// <summary>
 /// Interface IAssemblyDetail
 /// </summary>
@@ -18,7 +20,7 @@ public interface IAssemblyDetails
     /// Gets the name of the assembly.
     /// </summary>
     /// <value>The name.</value>
-    string Name { get; }
+    string? Name { get; }
 
     /// <summary>
     /// Gets the location of the assembly.
@@ -36,65 +38,65 @@ public interface IAssemblyDetails
     /// Gets the title attribute value.
     /// </summary>
     /// <value>The title.</value>
-    string Title { get; }
+    string? Title { get; }
 
     /// <summary>
     /// Gets the product attribute value.
     /// </summary>
     /// <value>The product.</value>
-    string Product { get; }
+    string? Product { get; }
 
     /// <summary>
     /// Gets the copyright attribute value.
     /// </summary>
     /// <value>The copyright.</value>
-    string Copyright { get; }
+    string? Copyright { get; }
 
     /// <summary>
     /// Gets the company attribute value.
     /// </summary>
     /// <value>The company.</value>
-    string Company { get; }
+    string? Company { get; }
 
     /// <summary>
     /// Gets the description attribute value.
     /// </summary>
     /// <value>The description.</value>
-    string Description { get; }
+    string? Description { get; }
 
     /// <summary>
     /// Gets the trademark attribute value.
     /// </summary>
     /// <value>The trademark.</value>
-    string Trademark { get; }
+    string? Trademark { get; }
 
     /// <summary>
     /// Gets the configuration attribute value.
     /// </summary>
     /// <value>The configuration.</value>
-    string Configuration { get; }
+    string? Configuration { get; }
 
     /// <summary>
     /// Gets the assembly version.
     /// </summary>
     /// <value>The version.</value>
-    Version Version { get; }
+    Version? Version { get; }
 
     /// <summary>
     /// Gets the simplified version.
     /// </summary>
     /// <value>The simplified version.</value>
-    string SimplifiedVersion { get; }
+    string? SimplifiedVersion { get; }
 
     /// <summary>
     /// Gets the file version attribute value.
     /// </summary>
     /// <value>The file version.</value>
-    string FileVersion { get; }
+    string? FileVersion { get; }
 
     /// <summary>
     /// Gets the informational version attribute value.
     /// </summary>
     /// <value>The informational version.</value>
-    string InformationalVersion { get; }
+    string? InformationalVersion { get; }
 }

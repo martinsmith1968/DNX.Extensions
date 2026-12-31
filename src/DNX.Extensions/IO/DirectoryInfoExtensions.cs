@@ -7,6 +7,8 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.IO;
 
+#nullable enable
+
 /// <summary>
 /// DirectoryInfo Extensions.
 /// </summary>
@@ -106,7 +108,7 @@ public static class DirectoryInfoExtensions
     /// <param name="directoryInfo">The directory information.</param>
     /// <param name="owningDirectoryInfo">The owning directory information.</param>
     /// <returns>System.String.</returns>
-    public static string GetRelativePath(this DirectoryInfo directoryInfo, DirectoryInfo owningDirectoryInfo)
+    public static string? GetRelativePath(this DirectoryInfo? directoryInfo, DirectoryInfo? owningDirectoryInfo)
     {
         var relativePath = owningDirectoryInfo == null || directoryInfo == null
             ? null

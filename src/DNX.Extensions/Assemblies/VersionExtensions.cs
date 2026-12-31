@@ -6,6 +6,8 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Assemblies;
 
+#nullable enable
+
 /// <summary>
 /// Class VersionExtensions.
 /// </summary>
@@ -17,7 +19,7 @@ public static class VersionExtensions
     /// <param name="version">The version.</param>
     /// <param name="minimumPositions">The minimum positions.</param>
     /// <returns>System.String.</returns>
-    public static string Simplify(this Version version, int minimumPositions = 1)
+    public static string? Simplify(this Version? version, int minimumPositions = 1)
     {
         Guard.IsBetween(minimumPositions, 1, 4, IsBetweenBoundsType.IncludeLowerAndUpper);
 

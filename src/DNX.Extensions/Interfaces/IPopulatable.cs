@@ -1,5 +1,7 @@
 namespace DNX.Extensions.Interfaces;
 
+#nullable enable
+
 /// <summary>
 /// Populatable Interface for populating this object from another
 /// </summary>
