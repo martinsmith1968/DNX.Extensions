@@ -27,6 +27,25 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ### Low impact
 
+- **`EnumerableExtensions.GetAt` throws `NullReferenceException` for a negative index on a null
+  list**, also against [the invariant](README.md#this-library-never-throws-nullreferenceexception).
+  The method clearly means to tolerate a null list - its `return` tests `list != null` - but the
+  negative-index branch above it dereferences `list.Count` first:
+
+  ```csharp
+  if (index < 0)
+      index = list.Count + index;     // null list dereferenced here
+
+  return list != null && index >= 0 && index < list.Count ? list[index] : default;
+  ```
+
+  Confirmed by running it: `GetAt(null, 0)` returns `null`, `GetAt(null, -1)` throws. The null test
+  is simply in the wrong place; hoisting it above the index adjustment fixes it with no change for
+  any non-null input. Left for the same reason as the item above - it is a behaviour change, however
+  small. `GetItemAt(null, -1)` happens to be safe, because it resolves the index through
+  `GetAbsoluteIndex` / `IsIndexValid` before indexing.
+
+
 - `ArrayExtensions.ShiftLeft` / `ShiftRight` do not validate `by`. A value above the array length,
   or below zero, falls through to `Array.Copy` and surfaces as its exception, naming `length`,
   `sourceIndex` or `sourceArray` rather than `by` - and the two methods do not even agree on the

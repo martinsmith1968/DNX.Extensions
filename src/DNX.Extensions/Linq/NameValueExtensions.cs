@@ -6,6 +6,8 @@ using DNX.Extensions.Dictionaries;
 
 namespace DNX.Extensions.Linq;
 
+#nullable enable
+
 /// <summary>
 /// Class NameValueExtensions.
 /// </summary>
