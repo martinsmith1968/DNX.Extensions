@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using DNX.Extensions.Threading.Mutexes;
 using Shouldly;
 using Xunit;
@@ -10,11 +11,10 @@ namespace DNX.Extensions.Tests.Threading;
 /// <see cref="MutexTests"/>.
 /// </summary>
 /// <remarks>
-/// Every test here runs on one thread, deliberately. <c>Acquire</c> holds the manager's lock while
-/// it waits for the named lock, so a second thread waiting on a held name deadlocks against the
-/// owner's <c>Dispose</c> - see the recorded defect in <c>recommendations.md</c>. A test of that
-/// would hang the run rather than fail it, so cross-thread contention is left uncovered until the
-/// behaviour is decided.
+/// The cross-thread tests carry explicit timeouts throughout. <c>Acquire</c> used to hold the
+/// manager's lock while waiting for the named lock, which deadlocked against the owner's
+/// <c>Dispose</c>; a regression of that would hang the run rather than fail it, so every wait has a
+/// bound and asserts on it.
 /// </remarks>
 public class MutexManagerTests
 {
@@ -125,25 +125,45 @@ public class MutexManagerTests
         }
 
         [Fact]
-        public void RECORDED_DEFECT_throws_a_dictionary_error_when_the_same_thread_reacquires()
+        public void Rejects_a_reentrant_acquisition_by_the_thread_that_already_holds_it()
         {
-            // RECORDED DEFECT - see recommendations.md. Monitor is reentrant, so the same thread
-            // takes the named lock again without waiting, and the failure surfaces from
-            // Dictionary.Add inside Register instead: "An item with the same key has already been
-            // added". The method is documented as waiting for the name to become available; on one
-            // thread it neither waits nor returns. Pinned as-is so the behaviour is not changed by
-            // accident, rather than because it is correct.
+            // Monitor is reentrant, so the named lock would be handed straight back and the failure
+            // used to surface from Dictionary.Add inside Register as "An item with the same key has
+            // already been added" - an implementation detail naming neither the name nor the method
+            // called. Waiting is not an option either: the thread can never be given a lock it
+            // already holds, so it would wait forever.
             var name = UniqueName();
 
             using var mutex = MutexManager.Acquire(name);
 
-            var ex = Should.Throw<ArgumentException>(() => MutexManager.Acquire(name));
+            var ex = Should.Throw<InvalidOperationException>(() => MutexManager.Acquire(name));
 
-            ex.Message.ShouldContain("same key has already been added");
+            ex.Message.ShouldContain(name);
+            ex.Message.ShouldContain("already held by this thread");
+            ex.Message.ShouldNotContain("same key has already been added");
 
-            // And the first mutex is left intact, so the caller is not left in a broken state.
+            // The mutex already held is left intact, and still holds its lock.
             mutex.State.ShouldBe(MutexState.Acquired);
             MutexManager.Mutexes[name].ShouldBeSameAs(mutex);
+        }
+
+        [Fact]
+        public void A_rejected_reentrant_acquisition_does_not_leave_the_lock_taken_twice()
+        {
+            // Register is reached with the lock already held, so the rejection has to give it back
+            // or the count would never return to zero and the name would stay locked for good.
+            var name = UniqueName();
+
+            var mutex = MutexManager.Acquire(name);
+            Should.Throw<InvalidOperationException>(() => MutexManager.Acquire(name));
+
+            mutex.Dispose();
+
+            // One Dispose is enough to free it, which it would not be if the failed acquisition had
+            // left a second Monitor.Enter outstanding.
+            MutexManager.CanAcquire(name).ShouldBeTrue();
+            using var reacquired = MutexManager.AcquireNoWait(name);
+            reacquired.ShouldNotBeNull();
         }
     }
 
@@ -165,6 +185,8 @@ public class MutexManagerTests
         [Fact]
         public void Returns_null_rather_than_waiting_when_the_name_is_held()
         {
+            // Including when this very thread holds it: Monitor would hand the lock back, but the
+            // name still cannot be taken, and null says so without the caller having to catch.
             var name = UniqueName();
 
             using var held = MutexManager.Acquire(name);
@@ -227,4 +249,160 @@ public class MutexManagerTests
             MutexManager.Mutexes.ShouldNotContainKey(name);
         }
     }
+
+    // xUnit1031: these tests block on purpose. Each wait is bounded and asserted on, which is how a
+    // deadlock regression is made to fail the run instead of hanging it - the opposite of the
+    // analyzer's assumption. The work itself has to stay synchronous inside each Task.Run, because
+    // Monitor has thread affinity and a continuation could resume on another thread.
+#pragma warning disable xUnit1031
+    public class CrossThreadContention
+    {
+        private const int Timeout = 10000;
+        private const int ShortWait = 250;
+
+        [Fact]
+        public async Task Dispose_does_not_block_while_another_thread_is_waiting_for_the_name()
+        {
+            // This is the deadlock, as a test. The waiting thread used to hold MutexManagerLocker
+            // while blocked on the named lock, and Dispose needs that same lock to deregister - so
+            // neither side could move and both wedged for the life of the process.
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var name = UniqueName();
+            var ownerHolds = new SemaphoreSlim(0);
+            var mayRelease = new SemaphoreSlim(0);
+            var waiterReached = new SemaphoreSlim(0);
+
+            // Taken and released on the one thread throughout: Monitor has thread affinity, so a
+            // Mutex cannot be disposed from any thread but the one that acquired it.
+            var owner = Task.Run(() =>
+            {
+                var mutex = MutexManager.Acquire(name);
+                ownerHolds.Release();
+                mayRelease.Wait(Timeout, cancellationToken);
+                mutex.Dispose();
+            }, cancellationToken);
+
+            (await ownerHolds.WaitAsync(Timeout, cancellationToken)).ShouldBeTrue();
+
+            var waiter = Task.Run(() =>
+            {
+                waiterReached.Release();
+                using var second = MutexManager.Acquire(name);
+            }, cancellationToken);
+
+            (await waiterReached.WaitAsync(Timeout, cancellationToken)).ShouldBeTrue();
+            await Task.Delay(ShortWait, cancellationToken);
+            waiter.IsCompleted.ShouldBeFalse("the name was handed over while it was still held");
+
+            mayRelease.Release();
+
+            // Before the fix the owner's Dispose never returned, so this is where it hung.
+            await owner.WaitAsync(TimeSpan.FromMilliseconds(Timeout), cancellationToken);
+            await waiter.WaitAsync(TimeSpan.FromMilliseconds(Timeout), cancellationToken);
+
+            MutexManager.CanAcquire(name).ShouldBeTrue();
+            MutexManager.Mutexes.ShouldNotContainKey(name);
+        }
+
+        [Fact]
+        public async Task AcquireNoWait_returns_null_while_another_thread_holds_the_name()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var name = UniqueName();
+            var held = new SemaphoreSlim(0);
+            var mayRelease = new SemaphoreSlim(0);
+
+            var owner = Task.Run(() =>
+            {
+                using var mutex = MutexManager.Acquire(name);
+                held.Release();
+                mayRelease.Wait(Timeout, cancellationToken);
+            }, cancellationToken);
+
+            (await held.WaitAsync(Timeout, cancellationToken)).ShouldBeTrue();
+
+            MutexManager.AcquireNoWait(name).ShouldBeNull();
+            MutexManager.CanAcquire(name).ShouldBeFalse();
+
+            mayRelease.Release();
+            await owner.WaitAsync(TimeSpan.FromMilliseconds(Timeout), cancellationToken);
+
+            using var acquired = MutexManager.AcquireNoWait(name);
+            acquired.ShouldNotBeNull();
+        }
+
+        [Fact]
+        public async Task A_name_held_by_another_thread_is_waited_for_rather_than_rejected()
+        {
+            // The reentrancy rejection keys on the owning thread, so it must not fire for a name
+            // another thread holds - that case has to wait, not throw.
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var name = UniqueName();
+            var held = new SemaphoreSlim(0);
+            var mayRelease = new SemaphoreSlim(0);
+
+            var owner = Task.Run(() =>
+            {
+                using var mutex = MutexManager.Acquire(name);
+                held.Release();
+                mayRelease.Wait(Timeout, cancellationToken);
+            }, cancellationToken);
+
+            (await held.WaitAsync(Timeout, cancellationToken)).ShouldBeTrue();
+
+            var waiter = Task.Run(() =>
+            {
+                using var second = MutexManager.Acquire(name);
+            }, cancellationToken);
+
+            await Task.Delay(ShortWait, cancellationToken);
+            waiter.IsFaulted.ShouldBeFalse("waiting for another thread's name must not throw");
+            waiter.IsCompleted.ShouldBeFalse();
+
+            mayRelease.Release();
+            await owner.WaitAsync(TimeSpan.FromMilliseconds(Timeout), cancellationToken);
+            await waiter.WaitAsync(TimeSpan.FromMilliseconds(Timeout), cancellationToken);
+        }
+
+        [Fact]
+        public async Task The_name_is_held_by_one_thread_at_a_time()
+        {
+            // The point of the whole type: that contending threads are serialised rather than
+            // overlapping. Counts concurrent occupancy rather than trusting the lock.
+            const int threadCount = 8;
+            const int iterations = 5;
+
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var name = UniqueName();
+            var concurrent = 0;
+            var overlaps = new ConcurrentBag<int>();
+
+            var workers = Enumerable.Range(0, threadCount)
+                .Select(_ => Task.Run(() =>
+                {
+                    for (var iteration = 0; iteration < iterations; ++iteration)
+                    {
+                        using var mutex = MutexManager.Acquire(name);
+
+                        var inside = Interlocked.Increment(ref concurrent);
+
+                        if (inside > 1)
+                        {
+                            overlaps.Add(inside);
+                        }
+
+                        Thread.Sleep(1);
+                        Interlocked.Decrement(ref concurrent);
+                    }
+                }, cancellationToken))
+                .ToArray();
+
+            await Task.WhenAll(workers).WaitAsync(TimeSpan.FromMilliseconds(Timeout), cancellationToken);
+
+            overlaps.ShouldBeEmpty();
+            MutexManager.CanAcquire(name).ShouldBeTrue();
+            MutexManager.Mutexes.ShouldNotContainKey(name);
+        }
+    }
+#pragma warning restore xUnit1031
 }

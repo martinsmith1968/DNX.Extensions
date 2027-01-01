@@ -4,6 +4,51 @@ Notable changes per release. Versions are published as `<major>.<minor>.<yyddd>.
 every build of `main` produces a package - this file records the changes worth knowing about rather
 than every published version.
 
+## 3.5
+
+### Fixed
+
+- **`MutexManager` deadlocked under the contention it exists to manage.** `Acquire` held the
+  manager's registry lock for the whole of its body, and constructing the `Mutex` blocks inside that
+  scope on `Monitor.Enter` - so a thread waiting for a held name was holding the registry lock while
+  it waited, and the owner's `Dispose` needs that same lock to deregister. Neither side could move,
+  and both threads wedged for the life of the process. **`Acquire` was effectively unusable across
+  threads**, which is the only situation a named mutex manager is for.
+  - `Acquire` no longer takes the registry lock at all. Every path now takes the named lock first
+    and the registry lock second, and only ever briefly - never across a wait.
+  - `AcquireNoWait` now asks `Monitor.TryEnter` rather than looking in the registry. The old lookup
+    was racy in its own right: a mutex takes its lock before it registers, so a name could be held
+    without yet appearing, and the lookup had to be held across the wait it was trying to avoid.
+  - Covered by cross-thread tests that could not be written before, including one that counts
+    concurrent occupancy across eight threads. Every wait in them is bounded and asserted on, so a
+    regression fails the run rather than hanging it.
+  - Both defects were found by giving `MutexManager` a dedicated test file, where it had only been
+    exercised incidentally through `MutexTests` before. Neither was reachable by that earlier
+    coverage, because all of it ran on a single thread.
+- **Reacquiring a name on the thread already holding it reported a dictionary error.** `Monitor` is
+  reentrant, so the lock was handed straight back and the failure surfaced from `Dictionary.Add` as
+  *"An item with the same key has already been added"* - naming neither the mutex nor the method
+  called. `Acquire` now throws `InvalidOperationException` naming the mutex, the holding thread and
+  what to do instead; `AcquireNoWait` returns `null`, since the name genuinely cannot be taken.
+  Waiting was never an option: a thread cannot be given a lock it already holds, so it would wait
+  for ever.
+
+### Notes for consumers
+
+**`Mutex` must be disposed on the thread that acquired it.** This was always true -
+`Monitor.Exit` throws `SynchronizationLockException` from any other thread - but it was not
+written down, and is now in [docs/Threading.md](docs/Threading.md#mutexes). It was found by writing
+a test that disposed from a different thread.
+
+**`CanAcquire` is documented as advisory.** It always was in effect: the answer can be stale before
+the caller reads it, and a name can be held without yet appearing in `Mutexes`. Behaviour is
+unchanged - use `AcquireNoWait` to test and take in one step.
+
+**The exception for reacquiring on one thread changed type**, from `ArgumentException` (raised by
+`Dictionary.Add`) to `InvalidOperationException`. Code that caught the former - rather than relying
+on the deadlock or the dictionary message - would stop catching it. No other behaviour changed for
+any caller that was not already deadlocking.
+
 ## 3.4
 
 ### Fixed
