@@ -4,8 +4,6 @@ using System.Linq;
 
 namespace DNX.Extensions.Linq;
 
-#nullable enable
-
 /// <summary>
 /// Class ItemComparisonList.
 /// </summary>

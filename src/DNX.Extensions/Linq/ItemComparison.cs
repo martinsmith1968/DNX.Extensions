@@ -1,7 +1,5 @@
 namespace DNX.Extensions.Linq;
 
-#nullable enable
-
 /// <summary>
 /// ItemComparison result for logical comparison of 2 objects.
 /// </summary>

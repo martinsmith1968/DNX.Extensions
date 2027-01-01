@@ -2,8 +2,6 @@ using System.Text;
 
 namespace DNX.Extensions.Strings;
 
-#nullable enable
-
 public static class StringBuilderExtensions
 {
     public static StringBuilder? AppendIfNotPresent(this StringBuilder? stringBuilder, string text)

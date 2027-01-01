@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 namespace DNX.Extensions.Exceptions;
 
-#nullable enable
-
 /// <summary>
 /// Exception Extensions.
 /// </summary>

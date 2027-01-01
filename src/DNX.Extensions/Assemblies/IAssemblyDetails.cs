@@ -3,8 +3,6 @@ using System.Reflection;
 
 namespace DNX.Extensions.Assemblies;
 
-#nullable enable
-
 /// <summary>
 /// Interface IAssemblyDetail
 /// </summary>

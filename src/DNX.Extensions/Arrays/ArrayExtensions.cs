@@ -5,8 +5,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Arrays;
 
-#nullable enable
-
 /// <summary>
 /// Array Extensions
 /// </summary>

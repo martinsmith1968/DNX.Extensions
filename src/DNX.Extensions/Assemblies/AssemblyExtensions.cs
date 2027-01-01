@@ -10,8 +10,6 @@ using DNX.Extensions.Reflection;
 
 namespace DNX.Extensions.Assemblies;
 
-#nullable enable
-
 /// <summary>
 /// Assembly Extensions
 /// </summary>

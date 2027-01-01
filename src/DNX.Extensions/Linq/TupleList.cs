@@ -8,8 +8,6 @@ using System.Collections.Generic;
 // See: https://stackoverflow.com/questions/8002455/how-to-easily-initialize-a-list-of-tuples</remarks>
 namespace DNX.Extensions.Linq;
 
-#nullable enable
-
 /// <inheritdoc />
 /// <summary>
 /// Class TupleList to allow Tuple initializers

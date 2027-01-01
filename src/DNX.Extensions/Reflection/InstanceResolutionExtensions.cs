@@ -4,8 +4,6 @@ using System.Linq;
 
 namespace DNX.Extensions.Reflection;
 
-#nullable enable
-
 /// <summary>
 /// Instance Resolution Extensions.
 /// </summary>

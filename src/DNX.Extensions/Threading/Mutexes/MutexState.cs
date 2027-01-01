@@ -1,7 +1,5 @@
 namespace DNX.Extensions.Threading.Mutexes;
 
-#nullable enable
-
 /// <summary>
 /// The waiting
 /// </summary>

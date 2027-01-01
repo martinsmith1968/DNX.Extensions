@@ -8,8 +8,6 @@ using DNX.Extensions.Comparers;
 
 namespace DNX.Extensions.Linq;
 
-#nullable enable
-
 /// <summary>
 /// Enumerable Extensions
 /// </summary>

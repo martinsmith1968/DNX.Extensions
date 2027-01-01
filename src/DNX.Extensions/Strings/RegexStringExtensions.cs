@@ -7,8 +7,6 @@ using DNX.Extensions.Linq;
 // ReSharper disable once LoopCanBeConvertedToQuery
 namespace DNX.Extensions.Strings;
 
-#nullable enable
-
 /// <summary>
 /// Regex String Extensions.
 /// </summary>

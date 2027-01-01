@@ -4,8 +4,6 @@ using System.Text;
 
 namespace DNX.Extensions.Streams;
 
-#nullable enable
-
 /// <summary>
 /// Class StreamProcessor.
 /// </summary>

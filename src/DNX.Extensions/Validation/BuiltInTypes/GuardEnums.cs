@@ -8,8 +8,6 @@ using DNX.Extensions.Reflection;
 
 namespace DNX.Extensions.Validation.BuiltInTypes;
 
-#nullable enable
-
 public static partial class Guard
 {
     /// <summary>

@@ -14,8 +14,6 @@ using DNX.Extensions.Linq;
 
 namespace DNX.Extensions.Strings;
 
-#nullable enable
-
 /// <summary>
 /// String Extensions
 /// </summary>

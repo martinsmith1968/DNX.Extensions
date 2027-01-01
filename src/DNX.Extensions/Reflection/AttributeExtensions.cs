@@ -6,8 +6,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Reflection;
 
-#nullable enable
-
 /// <summary>
 /// Attribute Extensions.
 /// </summary>

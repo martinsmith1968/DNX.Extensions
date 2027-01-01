@@ -1,7 +1,5 @@
 namespace DNX.Extensions.Interfaces;
 
-#nullable enable
-
 /// <summary>
 /// Extractable Interface for populating another instance from this one
 /// </summary>

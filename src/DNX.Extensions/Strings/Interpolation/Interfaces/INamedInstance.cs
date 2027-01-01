@@ -1,7 +1,5 @@
 namespace DNX.Extensions.Strings.Interpolation.Interfaces;
 
-#nullable enable
-
 /// <summary>
 /// Interface INamedInstance
 /// </summary>

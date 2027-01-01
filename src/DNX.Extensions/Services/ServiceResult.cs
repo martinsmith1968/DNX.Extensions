@@ -2,8 +2,6 @@ using System;
 
 namespace DNX.Extensions.Services;
 
-#nullable enable
-
 /// <summary>
 /// A container for the result of a decoupled service operation.
 /// </summary>

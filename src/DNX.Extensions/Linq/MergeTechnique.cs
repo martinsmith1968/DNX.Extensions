@@ -1,7 +1,5 @@
 namespace DNX.Extensions.Linq;
 
-#nullable enable
-
 /// <summary>
 /// MergeTechnique
 /// </summary>

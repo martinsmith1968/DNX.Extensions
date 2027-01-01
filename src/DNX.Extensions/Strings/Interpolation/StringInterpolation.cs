@@ -6,8 +6,6 @@ using DNX.Extensions.Linq;
 
 namespace DNX.Extensions.Strings.Interpolation;
 
-#nullable enable
-
 /// <summary>
 /// StringInterpolator to simulate and extend named string interpolation available in C# 6.0
 /// </summary>
@@ -125,7 +123,10 @@ public static class StringInterpolator
     [ExcludeFromCodeCoverage]
     internal static void FilterParameterValues<T>(IDictionary<string, T> parameterValues, string? format)
     {
-        if (parameterValues == null || string.IsNullOrEmpty(format))
+        // Tested member by member rather than with string.IsNullOrEmpty, which carries
+        // [NotNullWhen(false)] on net8.0+ but not on netstandard2.0's reference assembly - so
+        // only the explicit test narrows format on every target framework.
+        if (parameterValues == null || format == null || format.Length == 0)
             return;
 
         var unwantedKeys = parameterValues

@@ -2,8 +2,6 @@ using System.Collections.Generic;
 
 namespace DNX.Extensions.Threading.Mutexes;
 
-#nullable enable
-
 /// <summary>
 /// Class MutexManager.
 /// </summary>

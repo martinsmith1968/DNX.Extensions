@@ -3,8 +3,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Reflection;
 
-#nullable enable
-
 /// <summary>
 /// Type Extensions.
 /// </summary>

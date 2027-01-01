@@ -1,7 +1,5 @@
 namespace DNX.Extensions.Maths;
 
-#nullable enable
-
 /// <summary>
 /// Enum IsBetweenBoundsType
 /// </summary>

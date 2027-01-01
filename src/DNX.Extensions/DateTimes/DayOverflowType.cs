@@ -1,7 +1,5 @@
 namespace DNX.Extensions.DateTimes;
 
-#nullable enable
-
 /// <summary>
 /// Controls what happens when setting the day, month or year of a <see cref="System.DateTime"/>
 /// would land on a day the resulting month does not have - 31 April, or 29 February in a non-leap

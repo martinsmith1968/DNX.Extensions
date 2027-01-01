@@ -46,6 +46,9 @@ and missing on another.
   - `DictionaryExtensions` gains a `where TK : notnull` constraint on the methods that build a
     `Dictionary<TK, TV>` - see "Notes for consumers". `RegexStringExtensions` and
     `Strings/Interpolation` were blocked behind that and are annotated with it.
+  - `<Nullable>enable</Nullable>` is the project setting rather than a `#nullable` directive per
+    file, so a file added from here on is annotated by default. The generated files keep an
+    explicit directive because the compiler requires one in auto-generated code (CS8669).
 
 ### Notes for consumers
 

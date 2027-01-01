@@ -8,8 +8,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Threading.Tasks;
 
-#nullable enable
-
 /// <summary>
 /// Task Extensions
 /// </summary>

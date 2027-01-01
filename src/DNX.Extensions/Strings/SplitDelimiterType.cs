@@ -1,7 +1,5 @@
 namespace DNX.Extensions.Strings;
 
-#nullable enable
-
 /// <summary>
 /// How the delimiter is to be treated when splitting text
 /// </summary>

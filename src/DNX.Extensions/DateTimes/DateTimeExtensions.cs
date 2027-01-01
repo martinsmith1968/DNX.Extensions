@@ -5,8 +5,6 @@ using DNX.Extensions.Linq;
 
 namespace DNX.Extensions.DateTimes;
 
-#nullable enable
-
 /// <summary>
 /// Date Time Extensions
 /// </summary>

@@ -5,8 +5,6 @@ using System.Collections.Generic;
 
 namespace DNX.Extensions.Comparers;
 
-#nullable enable
-
 /// <summary>
 /// String Equality Comparer based on <see cref="StringComparison"/>
 /// </summary>

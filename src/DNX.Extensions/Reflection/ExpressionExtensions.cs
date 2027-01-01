@@ -3,8 +3,6 @@ using System.Linq.Expressions;
 
 namespace DNX.Extensions.Reflection;
 
-#nullable enable
-
 /// <summary>
 /// Class ExpressionExtensions.
 /// </summary>

@@ -10,8 +10,6 @@ using DNX.Extensions.Linq;
 
 namespace DNX.Extensions.Reflection;
 
-#nullable enable
-
 /// <summary>
 /// Extensions for simplifying Reflection tasks
 /// </summary>

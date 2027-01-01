@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 namespace DNX.Extensions.Linq;
 
-#nullable enable
-
 /// <summary>
 /// Class TupleListExtensions.
 /// </summary>

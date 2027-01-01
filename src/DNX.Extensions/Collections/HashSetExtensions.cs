@@ -3,8 +3,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Collections;
 
-#nullable enable
-
 /// <summary>
 /// HashSet Extensions
 /// </summary>

@@ -4,8 +4,6 @@ using DNX.Extensions.Exceptions;
 
 namespace DNX.Extensions.Linq;
 
-#nullable enable
-
 /// <summary>
 /// List Extensions.
 /// </summary>

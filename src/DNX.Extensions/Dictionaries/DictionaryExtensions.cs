@@ -9,8 +9,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Dictionaries;
 
-#nullable enable
-
 /// <summary>
 /// Dictionary Extensions
 /// </summary>

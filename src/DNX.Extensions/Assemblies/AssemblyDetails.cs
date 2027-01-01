@@ -5,8 +5,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Assemblies;
 
-#nullable enable
-
 /// <summary>
 /// Implementation for obtaining Assembly Attributes
 /// </summary>

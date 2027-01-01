@@ -3,8 +3,6 @@ using System.IO;
 
 namespace DNX.Extensions.IO;
 
-#nullable enable
-
 /// <summary>
 /// FileInfo Extensions.
 /// </summary>

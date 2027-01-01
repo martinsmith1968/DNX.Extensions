@@ -2,8 +2,6 @@ using System;
 
 namespace DNX.Extensions.Providers;
 
-#nullable enable
-
 /// <summary>
 /// Class FormatProviderFunc.
 /// </summary>

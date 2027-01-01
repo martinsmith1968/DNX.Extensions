@@ -4,8 +4,6 @@ using System.Text.RegularExpressions;
 
 namespace DNX.Extensions.Strings;
 
-#nullable enable
-
 /// <summary>
 /// Extensions for textual argument parsing
 /// </summary>

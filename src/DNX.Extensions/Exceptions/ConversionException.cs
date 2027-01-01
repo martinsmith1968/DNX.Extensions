@@ -2,8 +2,6 @@ using System;
 
 namespace DNX.Extensions.Exceptions;
 
-#nullable enable
-
 /// <summary>
 /// Conversion Exception.
 /// </summary>

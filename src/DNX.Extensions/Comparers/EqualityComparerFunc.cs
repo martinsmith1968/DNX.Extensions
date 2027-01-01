@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 namespace DNX.Extensions.Comparers;
 
-#nullable enable
-
 /// <summary>
 /// Class EqualityComparerFunc.
 /// </summary>

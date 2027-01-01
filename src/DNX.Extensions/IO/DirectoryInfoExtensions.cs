@@ -7,8 +7,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.IO;
 
-#nullable enable
-
 /// <summary>
 /// DirectoryInfo Extensions.
 /// </summary>

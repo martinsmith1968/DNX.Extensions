@@ -10,8 +10,6 @@ using DNX.Extensions.Reflection;
 
 namespace DNX.Extensions.Validation.BuiltInTypes;
 
-#nullable enable
-
 /// <summary>
 /// Guard Extensions.
 /// </summary>

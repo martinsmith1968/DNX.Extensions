@@ -4,8 +4,6 @@ using System.Threading.Tasks;
 
 namespace DNX.Extensions.Execution;
 
-#nullable enable
-
 /// <summary>
 /// Execute code without having to implement try...catch
 /// </summary>

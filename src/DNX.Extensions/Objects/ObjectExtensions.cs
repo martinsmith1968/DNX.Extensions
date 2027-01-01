@@ -10,8 +10,6 @@ using DNX.Extensions.Strings;
 
 namespace DNX.Extensions.Objects;
 
-#nullable enable
-
 /// <summary>
 /// Class ObjectExtensions.
 /// </summary>

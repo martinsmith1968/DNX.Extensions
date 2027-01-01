@@ -2,8 +2,6 @@ using System.Text;
 
 namespace DNX.Extensions.Arrays;
 
-#nullable enable
-
 /// <summary>
 /// Byte Array Extensions
 /// </summary>

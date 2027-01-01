@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 namespace DNX.Extensions.Threading;
 
-#nullable enable
-
 /// <summary>
 /// Class ProducerConsumerQueueAction.
 /// </summary>

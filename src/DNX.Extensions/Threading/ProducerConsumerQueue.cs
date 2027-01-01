@@ -7,8 +7,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Threading;
 
-#nullable enable
-
 /// <summary>
 /// Generic Producer/Consumer Queue object
 /// </summary>

@@ -10,8 +10,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Enumerations;
 
-#nullable enable
-
 /// <summary>
 /// Enum Extensions
 /// </summary>

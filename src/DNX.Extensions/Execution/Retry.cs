@@ -5,8 +5,6 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Execution;
 
-#nullable enable
-
 /// <summary>
 /// Retry code that may fail transiently, with configurable backoff between attempts.
 /// </summary>
