@@ -34,26 +34,26 @@ public class StringExtensionBenchmarks
     }
 
     [Benchmark]
-    public string Before() => _text1.Before(SearchText);
+    public string? Before() => _text1.Before(SearchText);
 
     [Benchmark]
-    public string BeforeLast() => _text2.BeforeLast("+");
+    public string? BeforeLast() => _text2.BeforeLast("+");
 
     [Benchmark]
-    public string After() => _text1.After(SearchText);
+    public string? After() => _text1.After(SearchText);
 
     [Benchmark]
-    public string AfterLast() => _text2.AfterLast("+");
+    public string? AfterLast() => _text2.AfterLast("+");
 
     [Benchmark]
     public string Reverse() => _text1.Reverse();
 
     [Benchmark]
-    public string EnsureStartsWith() => _text1.EnsureStartsWith("--");
+    public string? EnsureStartsWith() => _text1.EnsureStartsWith("--");
 
     [Benchmark]
-    public string EnsureEndsWith() => _text1.EnsureEndsWith("--");
+    public string? EnsureEndsWith() => _text1.EnsureEndsWith("--");
 
     [Benchmark]
-    public string EnsureStartsAndEndsWith() => _text1.EnsureStartsAndEndsWith("--");
+    public string? EnsureStartsAndEndsWith() => _text1.EnsureStartsAndEndsWith("--");
 }

@@ -2,7 +2,28 @@
 
 ## Variables with multiple values
 
-- [ ] https://github.com/orgs/community/discussions/46785
+- [x] **Decided 2027-01-01: declined.** The discussion
+  ([community #46785](https://github.com/orgs/community/discussions/46785)) turns out not to be a
+  feature request at all - it is a solved question, answered with `fromJSON()`. Actions variables
+  are strings, so a list is stored as JSON text and expanded where it is used:
+  `os: ${{ fromJSON(vars.BUILD_OS) }}`. That works today, at org or repo level.
+  - Two places here hardcode a list: `DOTNET_VERSION` (`ci-build.yml` line 10, a multi-line string
+    of `8.0.x` / `10.0.x`) and the build matrix `os: [ubuntu-latest, windows-latest]`. The
+    attraction would be defining them once for both this repo and
+    [ConsoleApplications](https://github.com/martinsmith1968/ConsoleApplications), which this
+    pipeline's shape was brought across from
+  - **Not worth it for the matrix, because of what depends on it by name.** The
+    `NoDirectPushAllowed` ruleset requires two checks called `Build .NET (ubuntu-latest)` and
+    `Build .NET (windows-latest)`, and those names are generated from `matrix.os`. Moving the
+    matrix into a variable moves it *out* of the repo while the rule that names it stays *in* the
+    repo, with nothing connecting the two - editing the variable would silently rename the checks,
+    and merges would then block on a check name that never reports
+  - The second cost is that the workflow stops describing its own build: a clone could no longer
+    tell you which frameworks or platforms it builds for, and neither could the file's history
+  - `DOTNET_VERSION` is the one piece that would be safe, since nothing depends on its value by
+    name - and it needs no JSON at all, because variables hold multi-line values and `setup-dotnet`
+    wants newline-separated input. Left alone too: one variable extracted is not worth the
+    indirection on its own
 
 ## Multi Targeting
 

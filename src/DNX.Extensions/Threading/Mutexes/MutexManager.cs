@@ -48,7 +48,7 @@ public static class MutexManager
     /// </summary>
     /// <param name="name">The name.</param>
     /// <returns>DNX.Extensions.Threading.Mutexes.Mutex.</returns>
-    public static Mutex AcquireNoWait(string name)
+    public static Mutex? AcquireNoWait(string name)
     {
         lock (MutexManagerLocker)
         {

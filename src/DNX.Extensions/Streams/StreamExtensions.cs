@@ -14,7 +14,7 @@ public static class StreamExtensions
     /// </summary>
     /// <param name="stream">The stream.</param>
     /// <returns>System.String.</returns>
-    public static string ReadAllText(this Stream stream)
+    public static string? ReadAllText(this Stream? stream)
     {
         if (stream == null)
         {
@@ -33,7 +33,7 @@ public static class StreamExtensions
     /// <param name="stream">The stream.</param>
     /// <param name="estimatedCapacity">The estimated capacity.</param>
     /// <returns>IList&lt;System.String&gt;.</returns>
-    public static IList<string> ReadAllLines(this Stream stream, int? estimatedCapacity = null)
+    public static IList<string>? ReadAllLines(this Stream? stream, int? estimatedCapacity = null)
     {
         if (stream == null)
         {
@@ -59,7 +59,7 @@ public static class StreamExtensions
     /// <param name="stream">The stream.</param>
     /// <param name="bufferSize">Size of the buffer.</param>
     /// <returns>System.Byte[].</returns>
-    public static byte[] ReadAllBytes(this Stream stream, int bufferSize = 4096)
+    public static byte[]? ReadAllBytes(this Stream? stream, int bufferSize = 4096)
     {
         if (stream == null)
         {
@@ -84,7 +84,7 @@ public static class StreamExtensions
     /// <param name="stream">The stream.</param>
     /// <param name="text">The text.</param>
     /// <param name="encoding">The encoding to use. Defaults to UTF8 if not specified.</param>
-    public static void WriteAllText(this Stream stream, string text, Encoding encoding = null)
+    public static void WriteAllText(this Stream? stream, string? text, Encoding? encoding = null)
     {
         if (stream == null || text == null)
         {

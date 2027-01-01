@@ -83,14 +83,14 @@ public static class TaskExtensions
     /// </summary>
     /// <param name="task">The task.</param>
     /// <param name="exceptionHandler">The exception handler.</param>
-    public static void FireAndForget(this Task task, Action<Exception> exceptionHandler = null)
+    public static void FireAndForget(this Task task, Action<Exception>? exceptionHandler = null)
     {
         Guard.IsNotNull(task);
 
         _ = FireAndForgetAsync(task, exceptionHandler);
     }
 
-    private static async Task FireAndForgetAsync(Task task, Action<Exception> exceptionHandler)
+    private static async Task FireAndForgetAsync(Task task, Action<Exception>? exceptionHandler)
     {
         try
         {

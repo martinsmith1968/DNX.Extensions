@@ -14,9 +14,9 @@ public static class FileInfoExtensions
     /// <param name="fileInfo">The file information.</param>
     /// <param name="directoryInfo">The directory information.</param>
     /// <returns>System.String.</returns>
-    public static string GetRelativeFileName(this FileInfo fileInfo, DirectoryInfo directoryInfo)
+    public static string? GetRelativeFileName(this FileInfo fileInfo, DirectoryInfo directoryInfo)
     {
-        return Path.Combine(fileInfo.GetRelativeFilePath(directoryInfo), fileInfo.Name);
+        return Path.Combine(fileInfo.GetRelativeFilePath(directoryInfo)!, fileInfo.Name);
     }
 
     /// <summary>
@@ -25,7 +25,7 @@ public static class FileInfoExtensions
     /// <param name="fileInfo">The file information.</param>
     /// <param name="directoryInfo">The directory information.</param>
     /// <returns>System.String.</returns>
-    public static string GetRelativeFilePath(this FileInfo fileInfo, DirectoryInfo directoryInfo)
+    public static string? GetRelativeFilePath(this FileInfo fileInfo, DirectoryInfo directoryInfo)
     {
         return fileInfo.Directory.GetRelativePath(directoryInfo);
     }

@@ -29,14 +29,14 @@ public class NamedInstance
     /// Gets or sets the name.
     /// </summary>
     /// <value>The name.</value>
-    public string Name { get; }
+    public string? Name { get; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NamedInstance"/> class.
     /// </summary>
     /// <param name="instance">The instance.</param>
     /// <param name="name">The name.</param>
-    public NamedInstance(object instance, string name = null)
+    public NamedInstance(object instance, string? name = null)
     {
         Instance = instance;
         Name = name;
@@ -46,7 +46,7 @@ public class NamedInstance
     /// Returns the named instance as a Dictionary
     /// </summary>
     /// <returns>IDictionary&lt;System.String, System.Object&gt;.</returns>
-    public IDictionary<string, object> ToDictionary()
+    public IDictionary<string, object?>? ToDictionary()
     {
         if (Instance == null)
             return null;

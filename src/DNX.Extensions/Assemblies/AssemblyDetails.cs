@@ -34,7 +34,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Initializes a new instance of the <see cref="AssemblyDetails" /> class.
     /// </summary>
     /// <param name="assembly">The assembly.</param>
-    public AssemblyDetails(Assembly assembly)
+    public AssemblyDetails(Assembly? assembly)
     {
         Guard.IsNotNull(assembly);
 
@@ -52,10 +52,10 @@ public class AssemblyDetails : IAssemblyDetails
     /// <param name="getValue">The get value.</param>
     /// <returns>The result of the specified Func, executed on the found attribute, if any.
     /// <c>null</c> if not matching attribute can be found</returns>
-    protected string GetValue<T>(Func<T, string> getValue)
+    protected string? GetValue<T>(Func<T, string> getValue)
         where T : Attribute
     {
-        var a = (T)Attribute.GetCustomAttribute(Assembly, typeof(T));
+        var a = (T?)Attribute.GetCustomAttribute(Assembly, typeof(T));
 
         return a == null
             ? null
@@ -79,7 +79,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the name of the assembly.
     /// </summary>
     /// <value>The name.</value>
-    public string Name
+    public string? Name
     {
         get { return AssemblyName.Name; }
     }
@@ -106,7 +106,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the title attribute value.
     /// </summary>
     /// <value>The title.</value>
-    public string Title
+    public string? Title
     {
         get { return GetValue<AssemblyTitleAttribute>(a => a.Title); }
     }
@@ -115,7 +115,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the product attribute value.
     /// </summary>
     /// <value>The product.</value>
-    public string Product
+    public string? Product
     {
         get { return GetValue<AssemblyProductAttribute>(a => a.Product); }
     }
@@ -124,7 +124,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the copyright attribute value.
     /// </summary>
     /// <value>The copyright.</value>
-    public string Copyright
+    public string? Copyright
     {
         get { return GetValue<AssemblyCopyrightAttribute>(a => a.Copyright); }
     }
@@ -133,7 +133,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the company attribute value.
     /// </summary>
     /// <value>The company.</value>
-    public string Company
+    public string? Company
     {
         get { return GetValue<AssemblyCompanyAttribute>(a => a.Company); }
     }
@@ -142,7 +142,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the description attribute value.
     /// </summary>
     /// <value>The description.</value>
-    public string Description
+    public string? Description
     {
         get { return GetValue<AssemblyDescriptionAttribute>(a => a.Description); }
     }
@@ -151,7 +151,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the trademark attribute value.
     /// </summary>
     /// <value>The trademark.</value>
-    public string Trademark
+    public string? Trademark
     {
         get { return GetValue<AssemblyTrademarkAttribute>(a => a.Trademark); }
     }
@@ -160,7 +160,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the configuration attribute value.
     /// </summary>
     /// <value>The configuration.</value>
-    public string Configuration
+    public string? Configuration
     {
         get { return GetValue<AssemblyConfigurationAttribute>(a => a.Configuration); }
     }
@@ -169,7 +169,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the assembly version.
     /// </summary>
     /// <value>The version.</value>
-    public Version Version
+    public Version? Version
     {
         get { return AssemblyName.Version; }
     }
@@ -178,7 +178,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets or sets the simplified version.
     /// </summary>
     /// <value>The simplified version.</value>
-    public string SimplifiedVersion
+    public string? SimplifiedVersion
     {
         get { return Version.Simplify(); }
     }
@@ -187,7 +187,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the file version attribute value.
     /// </summary>
     /// <value>The file version.</value>
-    public string FileVersion
+    public string? FileVersion
     {
         get { return GetValue<AssemblyFileVersionAttribute>(a => a.Version); }
     }
@@ -196,7 +196,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// Gets the informational version attribute value.
     /// </summary>
     /// <value>The informational version.</value>
-    public string InformationalVersion
+    public string? InformationalVersion
     {
         get { return GetValue<AssemblyInformationalVersionAttribute>(a => a.InformationalVersion); }
     }
@@ -210,7 +210,7 @@ public class AssemblyDetails : IAssemblyDetails
     /// </summary>
     /// <param name="assembly">The assembly.</param>
     /// <returns>IAssemblyDetails.</returns>
-    public static IAssemblyDetails ForAssembly(Assembly assembly)
+    public static IAssemblyDetails ForAssembly(Assembly? assembly)
     {
         return new AssemblyDetails(assembly);
     }

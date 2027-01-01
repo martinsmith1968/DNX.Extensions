@@ -18,7 +18,7 @@ public static class InstanceResolutionExtensions
     /// <param name="func">The func to run against the decoration attribute</param>
     /// <param name="inherit">if set to <c>true</c> include inherited attributes.</param>
     /// <returns>List of T</returns>
-    public static IList<T> ResolveInstancesOfTypeWithAttributeAndCondition<T, TA>(this IList<T> instances, Func<TA, bool> func, bool inherit = true)
+    public static IList<T> ResolveInstancesOfTypeWithAttributeAndCondition<T, TA>(this IList<T>? instances, Func<TA, bool> func, bool inherit = true)
     {
         var candidates = new List<T>();
 

@@ -7,6 +7,8 @@ using System;
 
 namespace DNX.Extensions.Maths.BuiltInTypes;
 
+#nullable enable
+
 /// <summary>
 /// Class MathDecimalExtensions.
 /// </summary>

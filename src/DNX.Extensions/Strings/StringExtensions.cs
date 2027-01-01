@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -26,7 +27,7 @@ public static class StringExtensions
     /// </summary>
     /// <param name="text">The text.</param>
     /// <returns><c>true</c> if [is null or empty] [the specified text]; otherwise, <c>false</c>.</returns>
-    public static bool IsNullOrEmpty(this string text)
+    public static bool IsNullOrEmpty([NotNullWhen(false)] this string? text)
     {
         return string.IsNullOrEmpty(text);
     }
@@ -36,7 +37,7 @@ public static class StringExtensions
     /// </summary>
     /// <param name="text">The text.</param>
     /// <returns><c>true</c> if [is null or white space] [the specified text]; otherwise, <c>false</c>.</returns>
-    public static bool IsNullOrWhiteSpace(this string text)
+    public static bool IsNullOrWhiteSpace([NotNullWhen(false)] this string? text)
     {
         return string.IsNullOrWhiteSpace(text);
     }
@@ -46,9 +47,9 @@ public static class StringExtensions
     /// </summary>
     /// <param name="text"></param>
     /// <returns></returns>
-    public static string NullIfEmpty(this string text)
+    public static string? NullIfEmpty(this string? text)
     {
-        return string.IsNullOrEmpty(text) ? null : text;
+        return text.IsNullOrEmpty() ? null : text;
     }
 
     /// <summary>
@@ -56,9 +57,9 @@ public static class StringExtensions
     /// </summary>
     /// <param name="text"></param>
     /// <returns></returns>
-    public static string NullIfEmptyOrWhitespace(this string text)
+    public static string? NullIfEmptyOrWhitespace(this string? text)
     {
-        return string.IsNullOrWhiteSpace(text) ? null : text;
+        return text.IsNullOrWhiteSpace() ? null : text;
     }
 
     /// <summary>
@@ -68,11 +69,11 @@ public static class StringExtensions
     /// <param name="prefix"></param>
     /// <returns>System.String.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static string EnsureStartsWith(this string text, string prefix)
+    public static string? EnsureStartsWith(this string? text, string prefix)
     {
         if (!string.IsNullOrEmpty(prefix))
         {
-            if (string.IsNullOrEmpty(text) || !text.StartsWith(prefix))
+            if (text.IsNullOrEmpty() || !text.StartsWith(prefix))
             {
                 text = string.Concat(prefix, text);
             }
@@ -88,11 +89,11 @@ public static class StringExtensions
     /// <param name="suffix">The suffix.</param>
     /// <returns>System.String.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static string EnsureEndsWith(this string text, string suffix)
+    public static string? EnsureEndsWith(this string? text, string suffix)
     {
         if (!string.IsNullOrEmpty(suffix))
         {
-            if (string.IsNullOrEmpty(text) || !text.EndsWith(suffix))
+            if (text.IsNullOrEmpty() || !text.EndsWith(suffix))
             {
                 text = string.Concat(text, suffix);
             }
@@ -108,7 +109,7 @@ public static class StringExtensions
     /// <param name="prefixSuffix">The prefix / suffix.</param>
     /// <returns>System.String.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static string EnsureStartsAndEndsWith(this string text, string prefixSuffix)
+    public static string? EnsureStartsAndEndsWith(this string? text, string prefixSuffix)
     {
         return text.EnsureStartsWith(prefixSuffix)
             .EnsureEndsWith(prefixSuffix);
@@ -122,7 +123,7 @@ public static class StringExtensions
     /// <param name="suffix">The suffix.</param>
     /// <returns>System.String.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static string EnsureStartsAndEndsWith(this string text, string prefix, string suffix)
+    public static string? EnsureStartsAndEndsWith(this string? text, string prefix, string suffix)
     {
         return text.EnsureStartsWith(prefix)
             .EnsureEndsWith(suffix);
@@ -137,7 +138,7 @@ public static class StringExtensions
     /// <remarks>Also available as an extension method</remarks>
     public static string RemoveStartsWith(this string text, string prefix)
     {
-        if (!string.IsNullOrEmpty(prefix) && !string.IsNullOrEmpty(text))
+        if (!string.IsNullOrEmpty(prefix) && !text.IsNullOrEmpty())
         {
             while (text.StartsWith(prefix))
             {
@@ -157,7 +158,7 @@ public static class StringExtensions
     /// <remarks>Also available as an extension method</remarks>
     public static string RemoveEndsWith(this string text, string suffix)
     {
-        if (!string.IsNullOrEmpty(suffix) && !string.IsNullOrEmpty(text))
+        if (!string.IsNullOrEmpty(suffix) && !text.IsNullOrEmpty())
         {
             while (text.EndsWith(suffix))
             {
@@ -202,7 +203,7 @@ public static class StringExtensions
     /// <param name="endText">The end text.</param>
     /// <param name="comparison">The comparison.</param>
     /// <returns>System.String.</returns>
-    public static string Between(this string text, string startText, string endText, StringComparison comparison = StringComparison.Ordinal)
+    public static string? Between(this string? text, string startText, string endText, StringComparison comparison = StringComparison.Ordinal)
     {
         return text
                 .After(startText, comparison)
@@ -218,7 +219,7 @@ public static class StringExtensions
     /// <param name="endText">The end text.</param>
     /// <param name="comparison">The comparison.</param>
     /// <returns>System.String.</returns>
-    public static string BetweenFirstAndLast(this string text, string startText, string endText, StringComparison comparison = StringComparison.Ordinal)
+    public static string? BetweenFirstAndLast(this string? text, string startText, string endText, StringComparison comparison = StringComparison.Ordinal)
     {
         return text
                 .After(startText, comparison)
@@ -233,9 +234,9 @@ public static class StringExtensions
     /// <param name="endText">The end text.</param>
     /// <param name="comparison">The comparison.</param>
     /// <returns>System.String.</returns>
-    public static string Before(this string text, string endText, StringComparison comparison = StringComparison.Ordinal)
+    public static string? Before(this string? text, string endText, StringComparison comparison = StringComparison.Ordinal)
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return null;
         }
@@ -258,9 +259,9 @@ public static class StringExtensions
     /// <param name="endText">The end text.</param>
     /// <param name="comparison">The comparison.</param>
     /// <returns>System.String.</returns>
-    public static string BeforeLast(this string text, string endText, StringComparison comparison = StringComparison.Ordinal)
+    public static string? BeforeLast(this string? text, string endText, StringComparison comparison = StringComparison.Ordinal)
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return null;
         }
@@ -283,9 +284,9 @@ public static class StringExtensions
     /// <param name="startText">The start text.</param>
     /// <param name="comparison">The comparison.</param>
     /// <returns>System.String.</returns>
-    public static string After(this string text, string startText, StringComparison comparison = StringComparison.Ordinal)
+    public static string? After(this string? text, string startText, StringComparison comparison = StringComparison.Ordinal)
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return null;
         }
@@ -310,9 +311,9 @@ public static class StringExtensions
     /// <param name="startText">The start text.</param>
     /// <param name="comparison">The comparison.</param>
     /// <returns>System.String.</returns>
-    public static string AfterLast(this string text, string startText, StringComparison comparison = StringComparison.Ordinal)
+    public static string? AfterLast(this string? text, string startText, StringComparison comparison = StringComparison.Ordinal)
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return null;
         }
@@ -337,9 +338,9 @@ public static class StringExtensions
     /// <param name="startText">The start text.</param>
     /// <param name="comparison">The comparison.</param>
     /// <returns>System.String.</returns>
-    public static string From(this string text, string startText, StringComparison comparison = StringComparison.Ordinal)
+    public static string? From(this string? text, string startText, StringComparison comparison = StringComparison.Ordinal)
     {
-        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(startText))
+        if (text.IsNullOrEmpty() || string.IsNullOrEmpty(startText))
         {
             return null;
         }
@@ -360,9 +361,9 @@ public static class StringExtensions
     /// <param name="startText">The start text.</param>
     /// <param name="comparison">The comparison.</param>
     /// <returns>System.String.</returns>
-    public static string FromLast(this string text, string startText, StringComparison comparison = StringComparison.Ordinal)
+    public static string? FromLast(this string? text, string startText, StringComparison comparison = StringComparison.Ordinal)
     {
-        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(startText))
+        if (text.IsNullOrEmpty() || string.IsNullOrEmpty(startText))
         {
             return null;
         }
@@ -383,9 +384,9 @@ public static class StringExtensions
     /// <param name="endText">The end text.</param>
     /// <param name="comparison">The comparison.</param>
     /// <returns>System.String.</returns>
-    public static string AsFarAs(this string text, string endText, StringComparison comparison = StringComparison.Ordinal)
+    public static string? AsFarAs(this string? text, string endText, StringComparison comparison = StringComparison.Ordinal)
     {
-        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(endText))
+        if (text.IsNullOrEmpty() || string.IsNullOrEmpty(endText))
         {
             return null;
         }
@@ -408,9 +409,9 @@ public static class StringExtensions
     /// <param name="endText">The end text.</param>
     /// <param name="comparison">The comparison.</param>
     /// <returns>System.String.</returns>
-    public static string AsFarAsLast(this string text, string endText, StringComparison comparison = StringComparison.Ordinal)
+    public static string? AsFarAsLast(this string? text, string endText, StringComparison comparison = StringComparison.Ordinal)
     {
-        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(endText))
+        if (text.IsNullOrEmpty() || string.IsNullOrEmpty(endText))
         {
             return null;
         }
@@ -519,9 +520,9 @@ public static class StringExtensions
     /// <param name="charsToRemove">The chars to remove.</param>
     /// <returns>System.String.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static string RemoveAny(this string text, char[] charsToRemove)
+    public static string RemoveAny(this string text, char[]? charsToRemove)
     {
-        if (charsToRemove == null || !charsToRemove.HasAny() || string.IsNullOrEmpty(text))
+        if (charsToRemove == null || !charsToRemove.HasAny() || text.IsNullOrEmpty())
         {
             return text;
         }
@@ -561,7 +562,7 @@ public static class StringExtensions
     /// <remarks>Also available as an extension method</remarks>
     public static string RemoveAnyExcept(this string text, IList<char> charsToKeep)
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return text;
         }
@@ -590,7 +591,7 @@ public static class StringExtensions
     /// <remarks>Also available as an extension method</remarks>
     public static string Reverse(this string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (text.IsNullOrWhiteSpace())
         {
             return text;
         }
@@ -674,7 +675,7 @@ public static class StringExtensions
     /// <param name="text">The text.</param>
     /// <param name="items">The items.</param>
     /// <returns></returns>
-    public static string CoalesceNullWith(this string text, params string[] items)
+    public static string? CoalesceNullWith(this string? text, params string?[] items)
     {
         return text ?? items.CoalesceNull();
     }
@@ -685,7 +686,7 @@ public static class StringExtensions
     /// <param name="text">The text.</param>
     /// <param name="items">The items.</param>
     /// <returns></returns>
-    public static string CoalesceNullWith(this string text, IList<string> items)
+    public static string? CoalesceNullWith(this string? text, IList<string?> items)
     {
         return text ?? items.CoalesceNull();
     }
@@ -696,7 +697,7 @@ public static class StringExtensions
     /// <param name="strings">The strings.</param>
     /// <returns>System.String.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static string CoalesceNull(this IList<string> strings)
+    public static string? CoalesceNull(this IList<string?>? strings)
     {
         var value = strings?.FirstOrDefault(s => s != null);
 
@@ -709,9 +710,9 @@ public static class StringExtensions
     /// <param name="text">The text.</param>
     /// <param name="items">The items.</param>
     /// <returns></returns>
-    public static string CoalesceNullOrEmptyWith(this string text, params string[] items)
+    public static string? CoalesceNullOrEmptyWith(this string? text, params string?[] items)
     {
-        return string.IsNullOrEmpty(text)
+        return text.IsNullOrEmpty()
             ? items.CoalesceNullOrEmpty()
             : text;
     }
@@ -722,9 +723,9 @@ public static class StringExtensions
     /// <param name="text">The text.</param>
     /// <param name="items">The items.</param>
     /// <returns></returns>
-    public static string CoalesceNullOrEmptyWith(this string text, IList<string> items)
+    public static string? CoalesceNullOrEmptyWith(this string? text, IList<string?> items)
     {
-        return string.IsNullOrEmpty(text)
+        return text.IsNullOrEmpty()
             ? items.CoalesceNullOrEmpty()
             : text;
     }
@@ -735,7 +736,7 @@ public static class StringExtensions
     /// <param name="strings">The strings.</param>
     /// <returns>System.String.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static string CoalesceNullOrEmpty(this IList<string> strings)
+    public static string? CoalesceNullOrEmpty(this IList<string?>? strings)
     {
         var value = strings?.FirstOrDefault(s => !string.IsNullOrEmpty(s));
 
@@ -748,9 +749,9 @@ public static class StringExtensions
     /// <param name="text">The text.</param>
     /// <param name="items">The items.</param>
     /// <returns></returns>
-    public static string CoalesceNullOrWhitespaceWith(this string text, params string[] items)
+    public static string? CoalesceNullOrWhitespaceWith(this string? text, params string?[] items)
     {
-        return string.IsNullOrWhiteSpace(text)
+        return text.IsNullOrWhiteSpace()
             ? items.CoalesceNullOrWhitespace()
             : text;
     }
@@ -761,9 +762,9 @@ public static class StringExtensions
     /// <param name="text">The text.</param>
     /// <param name="items">The items.</param>
     /// <returns></returns>
-    public static string CoalesceNullOrWhitespaceWith(this string text, IList<string> items)
+    public static string? CoalesceNullOrWhitespaceWith(this string? text, IList<string?> items)
     {
-        return string.IsNullOrWhiteSpace(text)
+        return text.IsNullOrWhiteSpace()
             ? items.CoalesceNullOrWhitespace()
             : text;
     }
@@ -774,7 +775,7 @@ public static class StringExtensions
     /// <param name="strings">The strings.</param>
     /// <returns>System.String.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static string CoalesceNullOrWhitespace(this IList<string> strings)
+    public static string? CoalesceNullOrWhitespace(this IList<string?>? strings)
     {
         var value = strings?.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
 
@@ -786,8 +787,12 @@ public static class StringExtensions
     /// </summary>
     /// <param name="cultureInfo">The culture information.</param>
     /// <returns>System.String.</returns>
-    internal static string BuildNumberValidationRegexForCulture(CultureInfo cultureInfo)
+    internal static string BuildNumberValidationRegexForCulture(CultureInfo? cultureInfo)
     {
+        // CultureInfo.DefaultThreadCurrentCulture is null unless something has explicitly set it,
+        // and it exists as an override of CurrentCulture - so that is what it falls back to.
+        cultureInfo ??= CultureInfo.CurrentCulture;
+
         var pattern = string.Format(
             @"^[\{2}\{3}]?(0|[1-9][0-9]*|[1-9][0-9]{{0,{4}}}(\{0}[0-9]{{{5},{5}}})*)([\{1}]+[0-9]+)?$",
             cultureInfo.NumberFormat.NumberGroupSeparator,
@@ -808,7 +813,7 @@ public static class StringExtensions
     /// <returns><c>true</c> if the specified culture information is numeric; otherwise, <c>false</c>.</returns>
     public static bool IsValidNumber(this string text)
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return false;
         }
@@ -824,9 +829,9 @@ public static class StringExtensions
     /// <param name="text">The text.</param>
     /// <param name="cultureInfo">The culture information.</param>
     /// <returns><c>true</c> if the specified culture information is numeric; otherwise, <c>false</c>.</returns>
-    public static bool IsValidNumber(this string text, CultureInfo cultureInfo)
+    public static bool IsValidNumber(this string text, CultureInfo? cultureInfo)
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return false;
         }
@@ -860,9 +865,9 @@ public static class StringExtensions
     /// <param name="text">A string in PascalCase</param>
     /// <param name="preservedWords">The preservedWords - beyond acronyms</param>
     /// <returns>System.String.</returns>
-    public static string Wordify(this string text, IList<string> preservedWords)
+    public static string Wordify(this string text, IList<string>? preservedWords)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (text.IsNullOrWhiteSpace())
             return text;
 
         var result = Wordify_Regex
@@ -887,7 +892,7 @@ public static class StringExtensions
     /// <summary>
     /// Truncates a string to the given length of the leftmost characters if it is longer than the given length, otherwise returns the original string.
     /// </summary>
-    public static string Left(this string text, int length)
+    public static string? Left(this string? text, int length)
     {
         if (text == null)
         {
@@ -912,7 +917,7 @@ public static class StringExtensions
     /// <summary>
     /// Truncates a string to the given length of the rightmost characters if it is longer than the given length, otherwise returns the original string.
     /// </summary>
-    public static string Right(this string text, int length)
+    public static string? Right(this string? text, int length)
     {
         if (text == null)
         {
@@ -942,7 +947,7 @@ public static class StringExtensions
     /// <returns>Input as Hexadecimal</returns>
     public static string ToHexString(this string text, string format = "X2")
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return text;
         }
@@ -954,7 +959,7 @@ public static class StringExtensions
     /// Converts string into a byte[] using the default encoding (UTF-8)
     /// </summary>
     /// <param name="text">The string to turn into the byte[]</param>
-    public static byte[] GetBytes(this string text)
+    public static byte[]? GetBytes(this string? text)
     {
         return text.GetBytes(Encoding.UTF8);
     }
@@ -965,7 +970,7 @@ public static class StringExtensions
     /// <param name="text">The string to turn into the byte[]</param>
     /// <param name="encoding">The encoding.</param>
     /// <returns></returns>
-    public static byte[] GetBytes(this string text, Encoding encoding)
+    public static byte[]? GetBytes(this string? text, Encoding encoding)
     {
         if (text == null)
         {
@@ -984,9 +989,9 @@ public static class StringExtensions
     /// <param name="maxLength">The maximum length.</param>
     /// <param name="ellipsis">The ellipsis to append (default is "...").</param>
     /// <returns>The truncated string.</returns>
-    public static string Truncate(this string text, int maxLength, string ellipsis = "...")
+    public static string? Truncate(this string? text, int maxLength, string? ellipsis = "...")
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return text;
         }
@@ -1020,7 +1025,7 @@ public static class StringExtensions
     /// <returns>The number of occurrences.</returns>
     public static int CountOccurrences(this string text, string searchText, StringComparison comparison = StringComparison.Ordinal)
     {
-        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(searchText))
+        if (text.IsNullOrEmpty() || string.IsNullOrEmpty(searchText))
         {
             return 0;
         }
@@ -1045,7 +1050,7 @@ public static class StringExtensions
     /// <returns>The number of occurrences.</returns>
     public static int CountOccurrences(this string text, char value)
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return 0;
         }
@@ -1069,7 +1074,7 @@ public static class StringExtensions
     /// <returns>The string in PascalCase.</returns>
     public static string ToPascalCase(this string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (text.IsNullOrWhiteSpace())
         {
             return text;
         }
@@ -1104,7 +1109,7 @@ public static class StringExtensions
     /// <returns>The string in camelCase.</returns>
     public static string ToCamelCase(this string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (text.IsNullOrWhiteSpace())
         {
             return text;
         }
@@ -1121,7 +1126,7 @@ public static class StringExtensions
     /// <returns>The string in snake_case.</returns>
     public static string ToSnakeCase(this string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (text.IsNullOrWhiteSpace())
         {
             return text;
         }
@@ -1169,7 +1174,7 @@ public static class StringExtensions
     /// <returns>The string in kebab-case.</returns>
     public static string ToKebabCase(this string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (text.IsNullOrWhiteSpace())
         {
             return text;
         }
@@ -1188,7 +1193,7 @@ public static class StringExtensions
     /// <returns>The masked string.</returns>
     public static string Mask(this string text, int visibleStart = 0, int visibleEnd = 0, char maskChar = '*')
     {
-        if (string.IsNullOrEmpty(text))
+        if (text.IsNullOrEmpty())
         {
             return text;
         }

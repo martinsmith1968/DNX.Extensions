@@ -4,6 +4,89 @@ Notable changes per release. Versions are published as `<major>.<minor>.<yyddd>.
 every build of `main` produces a package - this file records the changes worth knowing about rather
 than every published version.
 
+## 3.3
+
+### Fixed
+
+Four `NullReferenceException`s, all found by annotating the library for nullable reference types,
+and all pinned by a regression test. Each was the same shape: a null test present on one code path
+and missing on another.
+
+- **`IsValidNumber()` threw for any non-empty text** in a process that had not set
+  `CultureInfo.DefaultThreadCurrentCulture` - which is every process by default, since that property
+  starts out null. **The parameterless overload was unusable as shipped.** It now falls back to
+  `CultureInfo.CurrentCulture`, which is what `DefaultThreadCurrentCulture` is an override *of*;
+  passing a null `CultureInfo` explicitly is covered by the same fallback.
+  - It survived this long because the test masked it: `Test_IsValidNumber_default_culture` set the
+    property before every call, so the one state it was named for was never exercised.
+- **`ProducerConsumerQueue.Dispose()` threw when called twice**, so a `using` block plus an explicit
+  `Dispose()` was enough to hit it - a breach of the `IDisposable` contract as much as of the
+  never-null rule. `Dispose` is now idempotent via the standard disposed flag.
+- **`ReflectionExtensions.GetNestedPropertyValueByName` threw for a nested path through a null or
+  absent link** - `outer.GetNestedPropertyValueByName("Child.Name")` with `Child` null. It now
+  returns `null`, matching its sibling `GetPropertyInfoByName`, which always did.
+- **`EnumerableExtensions.GetAt` threw for a negative index on a null list**, while returning `null`
+  for index `0` on that same list. The null test is hoisted above the negative-index branch that
+  dereferenced the list.
+
+### Added
+
+- **Nullable reference type annotations across the library.** Every hand-written and generated
+  source file now declares which of its arguments and results can be null, and what the guard
+  clauses promise. `Guard`'s null checks carry `[NotNull]`, so
+  `Guard.IsNotNull(value)` clears the compiler's null state for `value` at the call site - no
+  redundant check and no `!` afterwards.
+  - `netstandard2.0` consumers are included: `NotNullAttribute`, `NotNullWhenAttribute` and
+    `NotNullIfNotNullAttribute` are polyfilled the same way `CallerArgumentExpressionAttribute`
+    already was.
+  - The rule the annotations follow is now written down in
+    [README.md](README.md#this-library-never-throws-nullreferenceexception): **the library never
+    throws `NullReferenceException`.** A nullable parameter is one the code checks; a non-nullable
+    reference parameter leaves null as the caller's risk.
+  - `DictionaryExtensions` gains a `where TK : notnull` constraint on the methods that build a
+    `Dictionary<TK, TV>` - see "Notes for consumers". `RegexStringExtensions` and
+    `Strings/Interpolation` were blocked behind that and are annotated with it.
+  - `<Nullable>enable</Nullable>` is the project setting rather than a `#nullable` directive per
+    file, so a file added from here on is annotated by default. The generated files keep an
+    explicit directive because the compiler requires one in auto-generated code (CS8669).
+
+### Notes for consumers
+
+**Nothing is removed, renamed or re-typed, and nothing is binary breaking.** `string?` and `string`
+are the same IL signature, so an assembly compiled against 3.2 keeps working against 3.3 without
+recompiling.
+
+If you build with `<Nullable>disable</Nullable>` - the default - **you will see no change at all**,
+verified against a consumer that passes nulls throughout.
+
+If you build with `<Nullable>enable</Nullable>`, you may see new warnings where the annotations now
+describe nulls your code was not accounting for. They are warnings, not errors, unless you also use
+`TreatWarningsAsErrors`. The five worth knowing about:
+
+- **Results that can be absent are now `string?`, `T?` and so on** - `Before`, `After`, `Left`,
+  `Truncate`, `GetAt`, `GetDescription` and the rest. Assigning one to a non-nullable local warns;
+  add the `?`.
+- **`ProducerConsumerQueue.ProcessItem(T item)` is now `ProcessItem(T? item)`**, because the queue
+  uses a null item as its consumer exit signal. It is abstract, so every subclass overrides it, and
+  every override will warn `CS8765` until its parameter takes the `?` too.
+- **`DictionaryExtensions.GetValue`, `SetValue`, `MergeWith`, `MergeAll`, `MergeUnique`,
+  `MergeFirst` and `MergeLast` now constrain `where TK : notnull`**, because each of them builds or
+  reads a `Dictionary<TK, TV>`, which requires it. Any concrete key type you already pass satisfies
+  it; instantiating with `string?`, or calling from your own generic method with an unconstrained
+  `TK`, warns `CS8714`. The constraint only states what was already true - a `Dictionary` throws
+  `ArgumentNullException` for a null key at run time regardless.
+- **The regex parsers return nullable *values***: `ParseToKeyValuePair` is now
+  `KeyValuePair<string, string?>`, `ParseToDictionary` / `ParseFirstMatchToDictionary` return
+  `Dictionary<string, string?>` and `ParseToDictionaryList` a list of them. A capture group that did
+  not participate in the match has no value. The keys are group names and stay non-null.
+- **The dictionary-shaped reflection APIs return `IDictionary<string, object?>`** - a property value
+  really can be null, and `AsDictionary` stores it. `var` callers and the
+  `AsDictionary` -> `AsInstance` / `PopulateFrom` round-trip are unaffected. Declaring the variable
+  explicitly as `IDictionary<string, object>`, or hand-building a `Dictionary<string, object>` to
+  pass in, warns `CS8619` / `CS8620`; add the `?` to your own generic argument.
+  `IDictionary<TKey, TValue>` is invariant, so this cannot be smoothed over by the library - whichever
+  annotation it picks, one call style has to adapt.
+
 ## 3.2
 
 ### Added

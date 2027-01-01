@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using DNX.Extensions.Comparers;
 
@@ -21,7 +22,7 @@ public static class EnumerableExtensions
     /// <param name="enumerable">The enumerable.</param>
     /// <returns><c>true</c> if the specified enumerable has any elements; otherwise, <c>false</c>.</returns>
     /// <remarks>Also available as an extension method</remarks>
-    public static bool HasAny<T>(this IEnumerable<T> enumerable)
+    public static bool HasAny<T>([NotNullWhen(true)] this IEnumerable<T>? enumerable)
     {
         return enumerable != null && enumerable.Any();
     }
@@ -61,7 +62,7 @@ public static class EnumerableExtensions
     /// <returns>
     ///   <c>true</c> if input is one of the specified candidates; otherwise, <c>false</c>.
     /// </returns>
-    public static bool IsOneOf<T>(this T value, IEqualityComparer<T> comparer, params T[] candidates)
+    public static bool IsOneOf<T>(this T value, IEqualityComparer<T>? comparer, params T[] candidates)
         => value.IsOneOf(candidates?.ToList(), comparer);
 
     /// <summary>
@@ -73,7 +74,7 @@ public static class EnumerableExtensions
     /// <returns>
     ///   <c>true</c> if input is one of the specified candidates; otherwise, <c>false</c>.
     /// </returns>
-    public static bool IsOneOf<T>(this T value, IEnumerable<T> candidates)
+    public static bool IsOneOf<T>(this T value, IEnumerable<T>? candidates)
     {
         return candidates != null && candidates.Any() && candidates.Contains(value);
     }
@@ -88,7 +89,7 @@ public static class EnumerableExtensions
     /// <returns>
     ///   <c>true</c> if input is one of the specified candidates; otherwise, <c>false</c>.
     /// </returns>
-    public static bool IsOneOf<T>(this T value, IEnumerable<T> candidates, IEqualityComparer<T> comparer)
+    public static bool IsOneOf<T>(this T value, IEnumerable<T>? candidates, IEqualityComparer<T>? comparer)
     {
         return candidates != null
                && candidates.Any()
@@ -116,7 +117,7 @@ public static class EnumerableExtensions
     /// <param name="comparer">The comparer.</param>
     /// <param name="treatNullListAs">The value to return if the list is null</param>
     /// <returns><c>true</c> if the value is in the list; otherwise, <c>false</c>.</returns>
-    public static bool IsIn<T>(this T value, IList<T> list, IEqualityComparer<T> comparer = null, bool treatNullListAs = false)
+    public static bool IsIn<T>(this T value, IList<T>? list, IEqualityComparer<T>? comparer = null, bool treatNullListAs = false)
     {
         if (list == null)
         {
@@ -149,7 +150,7 @@ public static class EnumerableExtensions
     /// <param name="comparer">The comparer.</param>
     /// <param name="treatNullListAs">The value to return if the list is null</param>
     /// <returns><c>true</c> if the value is not in the list; otherwise, <c>false</c>.</returns>
-    public static bool IsNotIn<T>(this T value, IList<T> list, IEqualityComparer<T> comparer = null, bool treatNullListAs = true)
+    public static bool IsNotIn<T>(this T value, IList<T>? list, IEqualityComparer<T>? comparer = null, bool treatNullListAs = true)
     {
         if (list == null)
         {
@@ -168,7 +169,7 @@ public static class EnumerableExtensions
     /// <param name="enumerable">The enumerable.</param>
     /// <param name="randomizer">The randomizer to use (optional)</param>
     /// <returns></returns>
-    public static T GetRandomItem<T>(this IEnumerable<T> enumerable, Random randomizer = null)
+    public static T? GetRandomItem<T>(this IEnumerable<T> enumerable, Random? randomizer = null)
     {
         return enumerable.GetRandomItem(
             () => (randomizer ?? Randomizer).Next(enumerable.Count())
@@ -182,7 +183,7 @@ public static class EnumerableExtensions
     /// <param name="enumerable">The enumerable.</param>
     /// <param name="indexProvider">The index provider.</param>
     /// <returns></returns>
-    public static T GetRandomItem<T>(this IEnumerable<T> enumerable, Func<int> indexProvider)
+    public static T? GetRandomItem<T>(this IEnumerable<T> enumerable, Func<int> indexProvider)
     {
         if (!enumerable.HasAny())
             return default;
@@ -201,12 +202,15 @@ public static class EnumerableExtensions
     /// <param name="list">The list.</param>
     /// <param name="index">The index.</param>
     /// <returns></returns>
-    public static T GetAt<T>(this IList<T> list, int index)
+    public static T? GetAt<T>(this IList<T>? list, int index)
     {
+        if (list == null)
+            return default;
+
         if (index < 0)
             index = list.Count + index;
 
-        return list != null && index >= 0 && index < list.Count
+        return index >= 0 && index < list.Count
             ? list[index]
             : default;
     }

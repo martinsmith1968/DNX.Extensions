@@ -12,7 +12,7 @@ public interface IProducerConsumerQueue<in T> where T : class
     /// A Comparer to use if the Queue is to be ordered
     /// </summary>
     /// <value>The comparer.</value>
-    IComparer<T> Comparer { get; }
+    IComparer<T>? Comparer { get; }
 
     /// <summary>
     /// Clear the Queue of all items

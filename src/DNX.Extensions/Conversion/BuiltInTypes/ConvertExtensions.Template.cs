@@ -15,6 +15,8 @@ using __Type__ = System.Int32;
 
 namespace DNX.Extensions.Converters.BuiltInTypes;
 
+#nullable enable
+
 /// <summary>
 /// Class Convert__Name__Extensions.
 /// </summary>

@@ -437,6 +437,25 @@ public class EnumerableExtensionsTests
         }
 
         [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(-1)]
+        [InlineData(-5)]
+        [InlineData(99)]
+        public void Null_List_returns_the_default_at_any_index(int index)
+        {
+            // The return statement always tested list != null, but the negative-index branch above
+            // it read list.Count first - so GetAt(null, 0) returned null while GetAt(null, -1) threw
+            // NullReferenceException. Parameterised over both signs, because only one of them was
+            // broken.
+            IList<string> items = null;
+
+            Should.NotThrow(() => items.GetAt(index));
+
+            items.GetAt(index).ShouldBeNull();
+        }
+
+        [Theory]
         [InlineData("1,2,3,4,5", 0, "1")]
         [InlineData("1,2,3,4,5", 2, "3")]
         [InlineData("1,2,3,4,5", 4, "5")]

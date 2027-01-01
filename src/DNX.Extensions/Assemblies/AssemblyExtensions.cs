@@ -81,7 +81,7 @@ public static class AssemblyExtensions
     /// <param name="nameSpace">The name space.</param>
     /// <returns></returns>
     /// <exception cref="MissingManifestResourceException"></exception>
-    public static string GetEmbeddedResourceText(this Assembly assembly, string relativeResourceName, string nameSpace = null)
+    public static string GetEmbeddedResourceText(this Assembly assembly, string relativeResourceName, string? nameSpace = null)
     {
         try
         {
@@ -93,7 +93,7 @@ public static class AssemblyExtensions
 
             using (var stream = assembly.GetManifestResourceStream(resourceName))
             {
-                using (var reader = new StreamReader(stream))
+                using (var reader = new StreamReader(stream!))
                 {
                     var result = reader.ReadToEnd();
 

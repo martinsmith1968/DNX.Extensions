@@ -58,7 +58,7 @@ public static class DateTimeExtensions
     /// <param name="defaultDateTime">The default date time.</param>
     /// <param name="exceptionHandler">Invoked with the exception if parsing fails, instead of discarding it silently.</param>
     /// <returns>DateTime.</returns>
-    public static DateTime ParseDateAsUtc(this string dateString, DateTime defaultDateTime, Action<Exception> exceptionHandler = null)
+    public static DateTime ParseDateAsUtc(this string dateString, DateTime defaultDateTime, Action<Exception>? exceptionHandler = null)
     {
         return RunSafely.Execute(
             () => ParseDateAsUtc(dateString),
@@ -74,7 +74,7 @@ public static class DateTimeExtensions
     /// <param name="defaultDateTime">The default date time.</param>
     /// <param name="exceptionHandler">Invoked with the exception if parsing fails, instead of discarding it silently.</param>
     /// <returns>System.DateTime.</returns>
-    public static DateTime ParseDateAsUtc(this string dateString, IFormatProvider formatProvider, DateTime defaultDateTime, Action<Exception> exceptionHandler = null)
+    public static DateTime ParseDateAsUtc(this string dateString, IFormatProvider formatProvider, DateTime defaultDateTime, Action<Exception>? exceptionHandler = null)
     {
         return RunSafely.Execute(
             () => ParseDateAsUtc(dateString, formatProvider),

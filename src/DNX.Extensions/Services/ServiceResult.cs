@@ -10,8 +10,8 @@ namespace DNX.Extensions.Services;
 /// </remarks>
 public readonly struct ServiceResult<T>
 {
-    public T Data { get; }
-    public Exception Error { get; }
+    public T? Data { get; }
+    public Exception? Error { get; }
     public bool IsSuccess => Error == null;
 
     public ServiceResult(T data)

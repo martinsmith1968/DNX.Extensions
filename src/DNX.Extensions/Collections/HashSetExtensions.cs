@@ -61,7 +61,7 @@ public static class HashSetExtensions
     /// excluded on later targets, where the BCL already provides it, to avoid an ambiguous-call
     /// error between two identical extension methods.
     /// </remarks>
-    public static HashSet<T> ToHashSet<T>(this IEnumerable<T> source, IEqualityComparer<T> comparer = null)
+    public static HashSet<T> ToHashSet<T>(this IEnumerable<T> source, IEqualityComparer<T>? comparer = null)
     {
         Guard.IsNotNull(source);
 

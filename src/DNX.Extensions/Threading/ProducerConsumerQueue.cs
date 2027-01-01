@@ -35,6 +35,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// WaitHandle for synchronising threads
     /// </summary>
     private readonly EventWaitHandle _waitHandle = new AutoResetEvent(false);
+    private bool _disposed;
 
     /// <summary>
     /// Queue processor thread
@@ -44,7 +45,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// <summary>
     /// The queued items
     /// </summary>
-    private List<T> _queuedItems = new List<T>();
+    private List<T>? _queuedItems = new List<T>();
 
     /// <summary>
     /// The currently executing items
@@ -91,11 +92,11 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// <summary>
     /// Gets the items.
     /// </summary>
-    public T[] Items
+    public T[]? Items
     {
         get
         {
-            T[] items = null;
+            T[]? items = null;
 
             lock (_lockerQueue)
             {
@@ -204,7 +205,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// <param name="autoCleanup">if set to <c>true</c> [auto cleanup].</param>
     /// <param name="timeout">The timeout.</param>
     /// <param name="comparer">The comparer.</param>
-    protected ProducerConsumerQueue(bool autoCleanup, TimeSpan timeout, IComparer<T> comparer)
+    protected ProducerConsumerQueue(bool autoCleanup, TimeSpan timeout, IComparer<T>? comparer)
     {
         AutoCleanupItems = autoCleanup;
         Timeout = timeout;
@@ -225,7 +226,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// <remarks>
     /// Internal use only.
     /// </remarks>
-    private void EnqueueItem(T item)
+    private void EnqueueItem(T? item)
     {
         EnqueueItems(
             item == null
@@ -241,13 +242,13 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// <remarks>
     /// Internal use only.
     /// </remarks>
-    private void EnqueueItems(IReadOnlyCollection<T> items)
+    private void EnqueueItems(IReadOnlyCollection<T>? items)
     {
         lock (_lockerQueue)
         {
             if (items == null)
             {
-                _queuedItems.Clear();
+                _queuedItems?.Clear();
                 _queuedItems = null;
             }
             else
@@ -281,7 +282,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     {
         while (true)
         {
-            T item = null;
+            T? item = null;
             lock (_lockerQueue)
             {
                 // Exit ?
@@ -459,7 +460,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// Hook called when an item has been processed
     /// </summary>
     /// <param name="item">The item just successfully processed</param>
-    protected virtual void ItemComplete(T item)
+    protected virtual void ItemComplete(T? item)
     {
     }
 
@@ -467,7 +468,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// Abstract method for processing a queued item after being picked up by the Queue handler
     /// </summary>
     /// <param name="item">The item to be processed</param>
-    protected abstract void ProcessItem(T item);
+    protected abstract void ProcessItem(T? item);
 
     #endregion
 
@@ -480,7 +481,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// <remarks>
     /// Specify NULL for a regular FIFO queue
     /// </remarks>
-    public IComparer<T> Comparer
+    public IComparer<T>? Comparer
     {
         get;
         private set;
@@ -547,7 +548,20 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// </summary>
     public void Dispose()
     {
-        EnqueueItem(null);             // Signal the consumer to exit.
+        // The flag is checked and set under the queue lock so two concurrent callers cannot both
+        // enter the shutdown, but the shutdown itself runs outside it - WaitForConsumersToComplete
+        // would deadlock against the consumer thread if it held the lock.
+        lock (_lockerQueue)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+        }
+
+        EnqueueItem(default);          // Signal the consumer to exit.
         WaitForConsumersToComplete();  // Wait for the consumer's thread to finish.
         _waitHandle.Close();            // Release any OS resources.
     }

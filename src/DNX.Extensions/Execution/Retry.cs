@@ -62,9 +62,9 @@ public static class Retry
     public static void Execute(
         Action action,
         int maxAttempts = 3,
-        Func<int, TimeSpan> delayProvider = null,
-        Func<Exception, bool> shouldRetry = null,
-        Action<Exception, int> onRetry = null,
+        Func<int, TimeSpan>? delayProvider = null,
+        Func<Exception, bool>? shouldRetry = null,
+        Action<Exception, int>? onRetry = null,
         CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(action);
@@ -93,9 +93,9 @@ public static class Retry
     public static T Execute<T>(
         Func<T> func,
         int maxAttempts = 3,
-        Func<int, TimeSpan> delayProvider = null,
-        Func<Exception, bool> shouldRetry = null,
-        Action<Exception, int> onRetry = null,
+        Func<int, TimeSpan>? delayProvider = null,
+        Func<Exception, bool>? shouldRetry = null,
+        Action<Exception, int>? onRetry = null,
         CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(func);
@@ -142,9 +142,9 @@ public static class Retry
     public static async Task ExecuteAsync(
         Func<Task> taskFactory,
         int maxAttempts = 3,
-        Func<int, TimeSpan> delayProvider = null,
-        Func<Exception, bool> shouldRetry = null,
-        Action<Exception, int> onRetry = null,
+        Func<int, TimeSpan>? delayProvider = null,
+        Func<Exception, bool>? shouldRetry = null,
+        Action<Exception, int>? onRetry = null,
         CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(taskFactory);
@@ -173,9 +173,9 @@ public static class Retry
     public static async Task<T> ExecuteAsync<T>(
         Func<Task<T>> taskFactory,
         int maxAttempts = 3,
-        Func<int, TimeSpan> delayProvider = null,
-        Func<Exception, bool> shouldRetry = null,
-        Action<Exception, int> onRetry = null,
+        Func<int, TimeSpan>? delayProvider = null,
+        Func<Exception, bool>? shouldRetry = null,
+        Action<Exception, int>? onRetry = null,
         CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(taskFactory);

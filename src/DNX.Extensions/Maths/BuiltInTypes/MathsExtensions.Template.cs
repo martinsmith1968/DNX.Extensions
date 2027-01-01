@@ -13,6 +13,8 @@ using System;
 
 namespace DNX.Extensions.Maths.BuiltInTypes;
 
+#nullable enable
+
 /// <summary>
 /// Class Math__Name__Extensions.
 /// </summary>

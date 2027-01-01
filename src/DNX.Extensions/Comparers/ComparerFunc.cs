@@ -10,9 +10,9 @@ namespace DNX.Extensions.Comparers;
 /// <seealso cref="System.Collections.Generic.IComparer{T}" />
 public class ComparerFunc<T> : IComparer<T>
 {
-    private readonly Func<T, T, int> _func;
+    private readonly Func<T?, T?, int> _func;
 
-    private ComparerFunc(Func<T, T, int> func)
+    private ComparerFunc(Func<T?, T?, int> func)
     {
         _func = func;
     }
@@ -23,7 +23,7 @@ public class ComparerFunc<T> : IComparer<T>
     /// <param name="x">The first object to compare.</param>
     /// <param name="y">The second object to compare.</param>
     /// <returns>A signed integer that indicates the relative values of <paramref name="x" /> and <paramref name="y" />, as shown in the following table.Value Meaning Less than zero<paramref name="x" /> is less than <paramref name="y" />.Zero<paramref name="x" /> equals <paramref name="y" />.Greater than zero<paramref name="x" /> is greater than <paramref name="y" />.</returns>
-    public int Compare(T x, T y)
+    public int Compare(T? x, T? y)
     {
         return _func(x, y);
     }
@@ -33,7 +33,7 @@ public class ComparerFunc<T> : IComparer<T>
     /// </summary>
     /// <param name="func">The function.</param>
     /// <returns>ActionComparer&lt;T&gt;.</returns>
-    public static ComparerFunc<T> Create(Func<T, T, int> func)
+    public static ComparerFunc<T> Create(Func<T?, T?, int> func)
     {
         return new ComparerFunc<T>(func);
     }

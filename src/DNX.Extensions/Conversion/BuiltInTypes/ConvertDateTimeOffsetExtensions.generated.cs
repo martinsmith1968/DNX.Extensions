@@ -9,6 +9,8 @@ using DNX.Extensions.Exceptions;
 
 namespace DNX.Extensions.Converters.BuiltInTypes;
 
+#nullable enable
+
 /// <summary>
 /// Class ConvertDateTimeOffsetExtensions.
 /// </summary>

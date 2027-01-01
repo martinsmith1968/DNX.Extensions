@@ -11,13 +11,13 @@ public class ItemComparison<T1, T2>
     /// Gets the source.
     /// </summary>
     /// <value>The source.</value>
-    public T1 Source { get; private set; }
+    public T1? Source { get; private set; }
 
     /// <summary>
     /// Gets the target.
     /// </summary>
     /// <value>The target.</value>
-    public T2 Target { get; private set; }
+    public T2? Target { get; private set; }
 
     /// <summary>
     /// Gets a value indicating whether this <see cref="ItemComparison{T1, T2}" /> is matched.
@@ -42,7 +42,7 @@ public class ItemComparison<T1, T2>
     /// </summary>
     /// <param name="source">The source.</param>
     /// <param name="target">The target.</param>
-    private ItemComparison(T1 source, T2 target)
+    private ItemComparison(T1? source, T2? target)
     {
         Source = source;
         Target = target;
@@ -54,7 +54,7 @@ public class ItemComparison<T1, T2>
     /// <param name="source">The source.</param>
     /// <param name="target">The target.</param>
     /// <returns>ItemComparison&lt;T1, T2&gt;.</returns>
-    public static ItemComparison<T1, T2> Create(T1 source, T2 target)
+    public static ItemComparison<T1, T2> Create(T1? source, T2? target)
     {
         return new ItemComparison<T1, T2>(source, target);
     }
