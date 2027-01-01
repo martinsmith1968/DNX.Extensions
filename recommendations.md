@@ -3,107 +3,12 @@
 Analysis of the source, tests, docs, and packaging. CI workflow action versions and dependabot
 configuration were already addressed separately and are not covered here.
 
-This file was last reconciled against the actual codebase on 2026-12-30. Several items from the
+This file was last reconciled against the actual codebase on 2027-01-01. Several items from the
 original analysis have since been resolved (see "Resolved" below); the open items are what remain.
 
 ## Open
 
-### Needs a decision
-
-- **`StringExtensions.IsValidNumber()` throws `NullReferenceException` in any process that has not
-  set `CultureInfo.DefaultThreadCurrentCulture`** - which is every process by default, since that
-  property starts out null. The parameterless overload passes it straight to
-  `BuildNumberValidationRegexForCulture`, which dereferences `cultureInfo.NumberFormat` six times.
-  Verified by running it:
-
-  ```
-  DefaultThreadCurrentCulture is null: True
-  THREW "123".IsValidNumber()  [no culture set]                        -> NullReferenceException
-  OK    "123".IsValidNumber()  [after setting DefaultThreadCurrentCulture] -> True
-  ```
-
-  - **This is the most serious of the findings**: it is not an edge case but the default state, so
-    the parameterless overload is unusable as shipped unless the consumer happens to have set a
-    thread culture.
-  - It survived because the test masks it. `Test_IsValidNumber_default_culture` assigns
-    `CultureInfo.DefaultThreadCurrentCulture` in its own `try` before calling, so the one case it is
-    named for - no culture set - is the one case it never exercises. The `null` and `""` rows pass
-    only because the empty-text check returns before the culture is read.
-  - The fix is a fallback (`cultureInfo ?? CultureInfo.CurrentCulture`, which is what
-    `DefaultThreadCurrentCulture` is a deliberate override *of*), plus a test that does not set the
-    property. Both are behaviour changes, hence recorded rather than applied. The call site carries a
-    comment pointing here.
-
-- **`ProducerConsumerQueue.Dispose()` throws `NullReferenceException` when called twice.** Verified
-  by running it: one `Dispose()` is fine, a second throws. `Dispose` enqueues a null item as the
-  consumer's exit signal, which reaches `EnqueueItems(null)`, which calls `_queuedItems.Clear()` -
-  and `_queuedItems` was already set to null by the first shutdown. The `else` branch immediately
-  below guards for precisely this (`if (_queuedItems != null)`), so again the test is present on one
-  path and missing on the other.
-  - This one is worth more than the invariant: `IDisposable.Dispose` is required to be callable more
-    than once without throwing, so a `using` block plus an explicit `Dispose()`, or any
-    double-disposal in a finaliser path, hits it.
-  - A one-line `?.` fixes it, but it is still a behaviour change, so it is recorded rather than
-    applied. The call site is marked with a comment pointing here.
-
-- **`DictionaryExtensions` cannot be annotated without a `where TK : notnull` constraint.**
-  `MergeUnique`, `MergeFirst` and `MergeLast` all build a `Dictionary<TK, TV>`, and
-  `Dictionary<TKey, TValue>` requires `TKey : notnull`, so an unconstrained `TK` raises CS8714. The
-  constraint is honest - a `Dictionary` throws `ArgumentNullException` for a null key at run time
-  regardless - but it lands in metadata as a *constraint* rather than an annotation, and a
-  nullable-enabled caller instantiating with `string?` would start seeing CS8714 of their own.
-  - Not hard-breaking: CS8714 is a warning, and a caller with nullable disabled sees nothing. But it
-    is a bigger step than the annotations elsewhere in this pass, so the whole namespace is left for
-    now rather than annotated halfway.
-  - The rest of the file is straightforward - `GetValue`'s `defaultValue` and return are nullable,
-    and the `(object)key` casts become `(object?)key` now that `Guard.IsNotNull` accepts one.
-  - `ToStringDictionary` has a smaller version of the same thing: its key selector is
-    `x.Split(...).FirstOrDefault()`, typed `string?`. `Split` on a non-empty element always yields at
-    least one entry, so indexing `[0]` is equivalent for every reachable input, but that is a code
-    change rather than an annotation.
-  - **Two more files are blocked behind it**, found while annotating Strings:
-    `RegexStringExtensions` (a capture group that did not participate has no value, so
-    `ParseToKeyValuePair` wants `KeyValuePair<string?, string?>`, which then needs `ToDictionary`
-    over a nullable key - the same CS8714) and `Strings/Interpolation/*`
-    (`StringInterpolation.InterpolateWithAll` calls `DictionaryExtensions.MergeFirst` directly, and
-    `NamedInstance.ToDictionary` has to return `IDictionary<string, object?>` because
-    `AsDictionary` does). Both are otherwise ready and waiting on this one answer.
-
-- **`ReflectionExtensions.GetNestedPropertyValueByName` throws `NullReferenceException`**, which
-  [the library's own invariant](README.md#this-library-never-throws-nullreferenceexception) forbids.
-  It dereferences `instance` with no null check, and recurses with a value that is null whenever the
-  property was not found, so a nested path through a null or missing link throws. Confirmed by
-  running it:
-  - `outer.GetNestedPropertyValueByName("Child.Name")` with `Child == null` -> `NullReferenceException`
-  - `outer.GetNestedPropertyValueByName("Missing.Name")` -> `NullReferenceException`
-  - its sibling `GetPropertyInfoByName("Child.Name")` returns `null` for the same input, because that
-    one does test for null - so the two disagree on the same shape of input
-  The fix is a *behaviour* decision rather than an annotation one: return `null` for an unresolvable
-  path (matching `GetPropertyInfoByName`, and what the null check already does one branch over), or
-  throw `ArgumentNullException` for a null `instance` and `null` for a missing link. Until that is
-  decided the method is deliberately held outside the nullable context with `#nullable disable`, so
-  the annotation pass stayed behaviour-preserving.
-
 ### Low impact
-
-- **`EnumerableExtensions.GetAt` throws `NullReferenceException` for a negative index on a null
-  list**, also against [the invariant](README.md#this-library-never-throws-nullreferenceexception).
-  The method clearly means to tolerate a null list - its `return` tests `list != null` - but the
-  negative-index branch above it dereferences `list.Count` first:
-
-  ```csharp
-  if (index < 0)
-      index = list.Count + index;     // null list dereferenced here
-
-  return list != null && index >= 0 && index < list.Count ? list[index] : default;
-  ```
-
-  Confirmed by running it: `GetAt(null, 0)` returns `null`, `GetAt(null, -1)` throws. The null test
-  is simply in the wrong place; hoisting it above the index adjustment fixes it with no change for
-  any non-null input. Left for the same reason as the item above - it is a behaviour change, however
-  small. `GetItemAt(null, -1)` happens to be safe, because it resolves the index through
-  `GetAbsoluteIndex` / `IsIndexValid` before indexing.
-
 
 - `ArrayExtensions.ShiftLeft` / `ShiftRight` do not validate `by`. A value above the array length,
   or below zero, falls through to `Array.Copy` and surfaces as its exception, naming `length`,
@@ -112,24 +17,70 @@ original analysis have since been resolved (see "Resolved" below); the open item
   `ArgumentException`). Every other array method in the file guards its arguments with `Guard`.
   Documented as-is in the XML docs for now, rather than changed - tightening it would alter which
   exception callers see.
-- **Nullable annotations: in progress on `feature/nullable-annotations`.** The project-level
-  `<Nullable>disable</Nullable>` is still in place and stays there until the item above is answered -
-  the per-file `#nullable enable` route is what is being used, so the flag can only be flipped once
-  every file is covered. 75 of the 79 hand-written source files are annotated, plus all 49 generated
-  ones via their templates, with 0 warnings on all three target frameworks throughout. The four
-  outstanding files are `DictionaryExtensions`, `RegexStringExtensions` and the two under
-  `Strings/Interpolation`, all behind the `where TK : notnull` question.
-  - The rule the pass follows is now recorded in
-    [README.md](README.md#this-library-never-throws-nullreferenceexception): a nullable parameter is
-    one the code already checks, and a non-nullable reference parameter leaves null as the caller's
-    risk. Annotation has been behaviour-preserving throughout; anything needing a behaviour change
-    is recorded above rather than applied.
+- **The project-level `<Nullable>` flag is still `disable` in both `DNX.Extensions.csproj` and
+  `DNX.Extensions.Tests.csproj`**, now that every source file carries its own `#nullable enable` (see
+  Resolved). Flipping it to `enable` and deleting the 124 per-file directives is the tidier end
+  state - and it would make a *new* file annotated by default rather than silently unannotated - but
+  it is a change of its own: the test project is not annotated at all, so enabling it there would
+  raise warnings across the test suite. Left as a follow-up rather than folded into the annotation
+  pass.
 - `MutexManager` (`src/DNX.Extensions/Threading/Mutexes/MutexManager.cs`) has no dedicated test
   file of its own - it's exercised via `tests/DNX.Extensions.Tests/Threading/MutexTests.cs`
   instead (`Acquire`, `AcquireNoWait`, `CanAcquire` are all covered there). Cosmetic at most; not
   an actual coverage gap.
 
 ## Resolved
+
+- **The library is annotated for nullable reference types, end to end.** 124 of the 128 `.cs` files
+  under `src` declare which arguments and results can be null, with 0 warnings on all three target
+  frameworks: 72 hand-written files, all three generation templates, and all 49 generated files. The
+  four without `#nullable enable` are the attribute polyfills under `Compatibility`, which declare
+  attributes and have nothing to annotate.
+  - The rule the pass follows is recorded in
+    [README.md](README.md#this-library-never-throws-nullreferenceexception): a nullable parameter is
+    one the code already checks, and a non-nullable reference parameter leaves null as the caller's
+    risk. Annotation was behaviour-preserving throughout - the four exceptions it turned up were
+    fixed deliberately and separately, as the item below records.
+  - **`DictionaryExtensions` takes the `where TK : notnull` constraint** (decided 2027-01-01). This
+    was the one open question of the pass, and it unblocked the last four files. `MergeUnique`,
+    `MergeFirst` and `MergeLast` all build a `Dictionary<TK, TV>`, which requires `TKey : notnull`,
+    so an unconstrained `TK` raised CS8714 - and the constraint is honest either way, because a
+    `Dictionary` throws `ArgumentNullException` for a null key at run time regardless. It lands in
+    metadata as a constraint rather than an annotation, so a nullable-enabled caller instantiating
+    with `string?` now sees CS8714 of its own; that is a warning, and a caller with nullable
+    disabled sees nothing.
+    - `RegexStringExtensions` and `Strings/Interpolation/*` were blocked behind it and are annotated
+      with it: a capture group that did not participate has no value, so the regex parsers now
+      return `string?` *values* (the keys stay non-null), and `StringInterpolation` calls
+      `MergeFirst` directly while `NamedInstance.ToDictionary` returns `IDictionary<string, object?>`
+      because `AsDictionary` does.
+    - `ToStringDictionary`'s key selector was `x.Split(...).FirstOrDefault()`, typed `string?`;
+      it indexes `[0]` instead, which `Split` guarantees for every reachable input.
+
+- **Four `NullReferenceException`s, all found by annotating for nullable and all now fixed.** Each
+  was the same shape - a null test present on one path and missing on another - and each is pinned
+  by a regression test that fails against the old behaviour.
+  - **`StringExtensions.IsValidNumber()`** threw for any non-empty text in a process that had not set
+    `CultureInfo.DefaultThreadCurrentCulture`, which is every process by default. The worst of the
+    four: the parameterless overload was unusable as shipped.
+    `BuildNumberValidationRegexForCulture` now falls back to `CultureInfo.CurrentCulture`, which is
+    what `DefaultThreadCurrentCulture` is an override *of*, so the explicit-null culture overload is
+    covered by the same fallback.
+    - It survived because the test masked it: `Test_IsValidNumber_default_culture` assigns the
+      property in its own `try` before calling, so the one state it is named for was never
+      exercised. The new test sets it to `null` explicitly.
+  - **`ProducerConsumerQueue.Dispose()`** threw when called twice, breaking the `IDisposable`
+    contract as well as the invariant. Fixing it needed more than the null guard it first appeared
+    to: with `_queuedItems?.Clear()` in place the second call got further and then threw
+    `ObjectDisposedException` from `_waitHandle.Set()` instead. `Dispose` now uses the standard
+    disposed flag, checked and set under the queue lock while the shutdown itself runs outside it -
+    holding the lock across `WaitForConsumersToComplete` would deadlock against the consumer thread.
+  - **`ReflectionExtensions.GetNestedPropertyValueByName`** threw for a nested path through a null or
+    absent link. It now returns `null`, matching its sibling `GetPropertyInfoByName`, which already
+    returned `null` for the same input, and matching the `propertyInfo == null` branch one line over.
+  - **`EnumerableExtensions.GetAt`** threw for a negative index on a null list, while returning
+    `null` for index 0 on the same list - the null test sat below the negative-index branch that
+    dereferenced `list.Count`. The test is hoisted; the theory covers both signs.
 
 - **Generated files each carried every type's dead `#if`/`#elif` branches** - adding a type meant
   touching a shared template and N generated files. `Resolve-TemplateConditionals` in `BuildAll.ps1`
