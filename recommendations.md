@@ -24,6 +24,28 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ## Resolved
 
+- **The explicit `Microsoft.SourceLink.GitHub` reference is gone - the SDK provides it**
+  (2027-01-01). SourceLink itself stays, and was never the question: it was already configured and
+  already working, with `PublishRepositoryUrl`, `EmbedUntrackedSources`, `Deterministic`,
+  `ContinuousIntegrationBuild` and `snupkg` all around it. The `PackageReference` pinned at
+  `10.0.404` was the redundant part, because the .NET 8 SDK onwards bundles SourceLink.
+  - Verified by removing it and rebuilding clean rather than by reading release notes: the
+    `.sourcelink.json` is still generated for all three target frameworks in both Debug and
+    Release, mapping the repo root to `raw.githubusercontent.com` at the exact commit SHA, and
+    `dotnet pack` still produces the `.snupkg`. CI installs `8.0.x` and `10.0.x`, so nothing there
+    depended on it either.
+  - It was `PrivateAssets="all"`, so it never reached consumers and removing it changes no package
+    dependency. What it removes is a pinned version that would rot and one more line for the weekly
+    dependency report to carry.
+  - Not verified, and worth a check against a real published package: that the `.snupkg` actually
+    resolves from a symbol server. Only the generation side was tested here.
+
+- **Stale `src/DNX.Extensions.Generators/`** - 11 build intermediates and an empty `bin`, left over
+  from the abandoned `feature/converters-source-generation` branch, with no project file and
+  nothing in the solution, the scripts or the docs referring to it. Deleted (2027-01-01). It was
+  gitignored, so it had never been committed - this was local clutter only, and a clone would never
+  have seen it.
+
 - **The library is annotated for nullable reference types, end to end.** 124 of the 128 `.cs` files
   under `src` declare which arguments and results can be null, with 0 warnings on all three target
   frameworks: 72 hand-written files, all three generation templates, and all 49 generated files. The
