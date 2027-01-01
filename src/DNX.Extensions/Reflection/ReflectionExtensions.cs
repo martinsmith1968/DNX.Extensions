@@ -220,14 +220,16 @@ public static class ReflectionExtensions
     /// <param name="propertyName">Name of the property.</param>
     /// <returns>System.Object.</returns>
     /// <remarks>
-    /// Not yet null-safe - see the note in <c>recommendations.md</c>. A nested path whose
-    /// intermediate property is null or absent currently throws <see cref="NullReferenceException"/>,
-    /// which the library's own invariant forbids. Deliberately held outside the nullable context
-    /// until the replacement behaviour is decided.
+    /// Returns <c>null</c> for a path that cannot be resolved - a null instance, or an intermediate
+    /// property that is null or absent - matching <see cref="GetPropertyInfoByName"/>.
     /// </remarks>
-#nullable disable
-    public static object GetNestedPropertyValueByName(this object instance, string propertyName)
+    public static object? GetNestedPropertyValueByName(this object? instance, string propertyName)
     {
+        if (instance == null)
+        {
+            return null;
+        }
+
         var propertyNames = propertyName.Split(".".ToCharArray());
 
         var instancePropertyName = propertyNames
@@ -253,7 +255,6 @@ public static class ReflectionExtensions
 
         return returnValue;
     }
-#nullable enable
 
     /// <summary>
     /// Gets the fields for the specified type.
@@ -306,6 +307,7 @@ public static class ReflectionExtensions
     /// <param name="instance">The instance.</param>
     /// <param name="bindingFlags">The binding flags.</param>
     /// <returns>IDictionary&lt;System.String, System.Object&gt;.</returns>
+    [return: NotNullIfNotNull(nameof(instance))]
     public static IDictionary<string, object?>? AsDictionary(this object? instance, BindingFlags bindingFlags = Defaults.PropertyInfoReaderBindingFlags)
     {
         if (instance == null)

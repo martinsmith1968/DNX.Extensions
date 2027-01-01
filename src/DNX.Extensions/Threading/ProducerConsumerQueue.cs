@@ -37,6 +37,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// WaitHandle for synchronising threads
     /// </summary>
     private readonly EventWaitHandle _waitHandle = new AutoResetEvent(false);
+    private bool _disposed;
 
     /// <summary>
     /// Queue processor thread
@@ -249,11 +250,7 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
         {
             if (items == null)
             {
-                // RECORDED DEFECT - see recommendations.md. _queuedItems is already null after a
-                // first shutdown, so a second Dispose() dereferences null here. The else branch
-                // below guards for exactly that; this branch does not. Left as-is so this pass stays
-                // annotation-only, and marked rather than silently fixed.
-                _queuedItems!.Clear();
+                _queuedItems?.Clear();
                 _queuedItems = null;
             }
             else
@@ -553,6 +550,19 @@ public abstract class ProducerConsumerQueue<T> : IDisposable, IProducerConsumerQ
     /// </summary>
     public void Dispose()
     {
+        // The flag is checked and set under the queue lock so two concurrent callers cannot both
+        // enter the shutdown, but the shutdown itself runs outside it - WaitForConsumersToComplete
+        // would deadlock against the consumer thread if it held the lock.
+        lock (_lockerQueue)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+        }
+
         EnqueueItem(default);          // Signal the consumer to exit.
         WaitForConsumersToComplete();  // Wait for the consumer's thread to finish.
         _waitHandle.Close();            // Release any OS resources.

@@ -204,12 +204,15 @@ public static class EnumerableExtensions
     /// <param name="list">The list.</param>
     /// <param name="index">The index.</param>
     /// <returns></returns>
-    public static T? GetAt<T>(this IList<T> list, int index)
+    public static T? GetAt<T>(this IList<T>? list, int index)
     {
+        if (list == null)
+            return default;
+
         if (index < 0)
             index = list.Count + index;
 
-        return list != null && index >= 0 && index < list.Count
+        return index >= 0 && index < list.Count
             ? list[index]
             : default;
     }

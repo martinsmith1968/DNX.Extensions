@@ -110,6 +110,7 @@ public class ReflectionAdditionalTests
         instance.IsPropertyNameValid("Missing").ShouldBeFalse();
         instance.GetNestedPropertyValueByName("Name").ShouldBe("name");
         instance.GetNestedPropertyValueByName("Missing").ShouldBeNull();
+        instance.GetNestedPropertyValueByName("Missing.Name").ShouldBeNull();
         ReflectionExtensions.GetPropertiesDictionary(instance, BindingFlags.Instance | BindingFlags.Public)
             .ShouldContainKey(nameof(ReflectionMarkedChild.Name));
         instance.AsDictionary().ShouldContainKey(nameof(ReflectionMarkedChild.Name));
@@ -147,5 +148,39 @@ public class ReflectionAdditionalTests
         IList<ReflectionMarkedChild> nullInstances = null;
         nullInstances.ResolveInstancesOfTypeWithAttributeAndCondition<ReflectionMarkedChild, ReflectionMarkerAttribute>(
             attribute => attribute.Value == "interface").ShouldBeEmpty();
+    }
+
+    private sealed class NestedOuter
+    {
+        public NestedInner Child { get; set; }
+    }
+
+    private sealed class NestedInner
+    {
+        public string Name { get; set; }
+    }
+
+    [Fact]
+    public void GetNestedPropertyValueByName_returns_null_for_a_path_it_cannot_resolve()
+    {
+        // A nested path through a null or absent link used to dereference that link and throw
+        // NullReferenceException, while the sibling GetPropertyInfoByName returned null for the
+        // same input. Both now agree.
+        var resolvable = new NestedOuter { Child = new NestedInner { Name = "inner" } };
+        var nullLink = new NestedOuter();
+
+        resolvable.GetNestedPropertyValueByName("Child.Name").ShouldBe("inner");
+
+        Should.NotThrow(() => nullLink.GetNestedPropertyValueByName("Child.Name"));
+        nullLink.GetNestedPropertyValueByName("Child.Name").ShouldBeNull();
+
+        Should.NotThrow(() => resolvable.GetNestedPropertyValueByName("Missing.Name"));
+        resolvable.GetNestedPropertyValueByName("Missing.Name").ShouldBeNull();
+
+        Should.NotThrow(() => ((NestedOuter)null).GetNestedPropertyValueByName("Child.Name"));
+        ((NestedOuter)null).GetNestedPropertyValueByName("Child.Name").ShouldBeNull();
+
+        // The sibling it now matches
+        nullLink.GetPropertyInfoByName("Child.Name").ShouldBeNull();
     }
 }

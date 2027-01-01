@@ -762,6 +762,39 @@ public class StringExtensionsTests
             // Assert
             result.ShouldBe(expectedResult);
         }
+
+        [Fact]
+        public void IsValidNumber_falls_back_to_the_current_culture_when_no_thread_culture_is_set()
+        {
+            // The sibling theory above sets DefaultThreadCurrentCulture before every call, so the
+            // one state it is named for - nothing having set it, which is every process by default -
+            // was never exercised, and IsValidNumber() threw NullReferenceException for any
+            // non-empty text. This pins the default state explicitly.
+            var previousCulture = CultureInfo.DefaultThreadCurrentCulture;
+
+            try
+            {
+                CultureInfo.DefaultThreadCurrentCulture = null;
+
+                // Act / Assert
+                Should.NotThrow(() => "123".IsValidNumber());
+
+                "123".IsValidNumber().ShouldBeTrue();
+                "not-a-number".IsValidNumber().ShouldBeFalse();
+            }
+            finally
+            {
+                CultureInfo.DefaultThreadCurrentCulture = previousCulture;
+            }
+        }
+
+        [Fact]
+        public void IsValidNumber_falls_back_to_the_current_culture_for_an_explicitly_null_culture()
+        {
+            Should.NotThrow(() => "123".IsValidNumber(null));
+
+            "123".IsValidNumber(null).ShouldBeTrue();
+        }
     }
 
     public class Reverse

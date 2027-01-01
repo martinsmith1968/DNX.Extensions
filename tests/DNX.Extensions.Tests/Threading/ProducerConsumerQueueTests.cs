@@ -229,6 +229,26 @@ public class ProducerConsumerQueueTests
     }
 
     [Fact]
+    public void Dispose_is_idempotent()
+    {
+        // Dispose enqueues a null item as the consumer's exit signal, which reaches
+        // EnqueueItems(null) and cleared the queue list before nulling it - so a second Dispose
+        // arrived with that list already null and threw NullReferenceException. IDisposable
+        // requires Dispose to be callable more than once, so a using block plus an explicit
+        // Dispose() was enough to hit it.
+        var queue = new TestQueue(
+            _ => { },
+            autoCleanup: false,
+            canHandle: _ => false,
+            timeout: TimeSpan.FromMilliseconds(20));
+
+        queue.Dispose();
+
+        Should.NotThrow(() => queue.Dispose());
+        Should.NotThrow(() => queue.Dispose());
+    }
+
+    [Fact]
     public void Queue_can_defer_items_until_the_can_handle_hook_allows_them()
     {
         using var processed = new ManualResetEventSlim();

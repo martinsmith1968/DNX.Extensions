@@ -789,8 +789,12 @@ public static class StringExtensions
     /// </summary>
     /// <param name="cultureInfo">The culture information.</param>
     /// <returns>System.String.</returns>
-    internal static string BuildNumberValidationRegexForCulture(CultureInfo cultureInfo)
+    internal static string BuildNumberValidationRegexForCulture(CultureInfo? cultureInfo)
     {
+        // CultureInfo.DefaultThreadCurrentCulture is null unless something has explicitly set it,
+        // and it exists as an override of CurrentCulture - so that is what it falls back to.
+        cultureInfo ??= CultureInfo.CurrentCulture;
+
         var pattern = string.Format(
             @"^[\{2}\{3}]?(0|[1-9][0-9]*|[1-9][0-9]{{0,{4}}}(\{0}[0-9]{{{5},{5}}})*)([\{1}]+[0-9]+)?$",
             cultureInfo.NumberFormat.NumberGroupSeparator,
@@ -816,11 +820,7 @@ public static class StringExtensions
             return false;
         }
 
-        // RECORDED DEFECT - see recommendations.md. DefaultThreadCurrentCulture is null unless
-        // something has explicitly set it, which no process does by default, so this throws
-        // NullReferenceException for any non-empty text. Left as-is so this pass stays
-        // annotation-only; the fix is a fallback culture, which is a behaviour change.
-        var pattern = BuildNumberValidationRegexForCulture(CultureInfo.DefaultThreadCurrentCulture!);
+        var pattern = BuildNumberValidationRegexForCulture(CultureInfo.DefaultThreadCurrentCulture);
 
         return Regex.IsMatch(text, pattern);
     }
@@ -831,7 +831,7 @@ public static class StringExtensions
     /// <param name="text">The text.</param>
     /// <param name="cultureInfo">The culture information.</param>
     /// <returns><c>true</c> if the specified culture information is numeric; otherwise, <c>false</c>.</returns>
-    public static bool IsValidNumber(this string text, CultureInfo cultureInfo)
+    public static bool IsValidNumber(this string text, CultureInfo? cultureInfo)
     {
         if (text.IsNullOrEmpty())
         {
