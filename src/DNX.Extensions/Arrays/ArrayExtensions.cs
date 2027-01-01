@@ -59,32 +59,56 @@ public static class ArrayExtensions
     /// <param name="fillValue">The value to put in the slots vacated at the end of the array.</param>
     /// <returns>
     /// A new array the same length as <paramref name="input"/>, or an empty array if
-    /// <paramref name="input"/> is null.
+    /// <paramref name="input"/> is null or empty.
     /// </returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="by"/> is negative, or greater than the length of <paramref name="input"/>.
+    /// <paramref name="by"/> is negative, or beyond the length of <paramref name="input"/>. Use the
+    /// overload taking <see cref="NegativeAdjustmentType"/> and <see cref="OverflowWrapType"/> to
+    /// accept either instead of rejecting it.
     /// </exception>
-    /// <remarks>
-    /// <paramref name="by"/> is not validated here - an out-of-range value surfaces as whatever
-    /// <see cref="Array.Copy(Array, int, Array, int, int)"/> throws, which names its own parameter
-    /// rather than <c>by</c>.
-    /// </remarks>
     public static T[] ShiftLeft<T>(this T[]? input, int by = 1, T fillValue = default!)
     {
-        if (input == null)
-        {
-            return [];
-        }
+        return Shift(input, by, fillValue, NegativeAdjustmentType.Reject, OverflowWrapType.Reject,
+            towardsStart: true);
+    }
 
-        var shiftedArray = new T[input.Length];
-        Array.Copy(input, by, shiftedArray, 0, input.Length - by);
-
-        for (var x = input.Length - by; x < input.Length; ++x)
-        {
-            shiftedArray[x] = fillValue;
-        }
-
-        return shiftedArray;
+    /// <summary>
+    /// Moves every element of an array towards the start, filling the slots vacated at the end,
+    /// choosing what happens when <paramref name="by"/> falls outside the array.
+    /// </summary>
+    /// <typeparam name="T">The element type of the array.</typeparam>
+    /// <param name="input">The array to shift.</param>
+    /// <param name="by">The number of positions to move each element by.</param>
+    /// <param name="fillValue">The value to put in the slots vacated at the end of the array.</param>
+    /// <param name="negativeAdjustment">
+    /// What to do when <paramref name="by"/> is negative.
+    /// <see cref="NegativeAdjustmentType.Allow"/> shifts right instead.
+    /// </param>
+    /// <param name="overflowWrap">
+    /// What to do when <paramref name="by"/> is beyond the length of <paramref name="input"/>.
+    /// Rejected by default; <see cref="OverflowWrapType.Allow"/> wraps it modulo the length.
+    /// </param>
+    /// <returns>
+    /// A new array the same length as <paramref name="input"/>, or an empty array if
+    /// <paramref name="input"/> is null or empty.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="by"/> is negative and <paramref name="negativeAdjustment"/> is
+    /// <see cref="NegativeAdjustmentType.Reject"/>, or beyond the length of
+    /// <paramref name="input"/> and <paramref name="overflowWrap"/> is
+    /// <see cref="OverflowWrapType.Reject"/>.
+    /// </exception>
+    /// <remarks>
+    /// <paramref name="negativeAdjustment"/> is required rather than optional so that this overload
+    /// cannot be ambiguous with the three argument one, which is kept so that assemblies compiled
+    /// against 3.3 and earlier keep binding. The consequence is that <paramref name="by"/> and
+    /// <paramref name="fillValue"/> have to be passed explicitly to reach either option.
+    /// </remarks>
+    public static T[] ShiftLeft<T>(this T[]? input, int by, T fillValue,
+        NegativeAdjustmentType negativeAdjustment,
+        OverflowWrapType overflowWrap = OverflowWrapType.Reject)
+    {
+        return Shift(input, by, fillValue, negativeAdjustment, overflowWrap, towardsStart: true);
     }
 
     /// <summary>
@@ -96,30 +120,124 @@ public static class ArrayExtensions
     /// <param name="fillValue">The value to put in the slots vacated at the start of the array.</param>
     /// <returns>
     /// A new array the same length as <paramref name="input"/>, or an empty array if
-    /// <paramref name="input"/> is null.
+    /// <paramref name="input"/> is null or empty.
     /// </returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="by"/> is greater than the length of <paramref name="input"/>.
+    /// <paramref name="by"/> is negative, or beyond the length of <paramref name="input"/>. Use the
+    /// overload taking <see cref="NegativeAdjustmentType"/> and <see cref="OverflowWrapType"/> to
+    /// accept either instead of rejecting it.
     /// </exception>
-    /// <exception cref="ArgumentException"><paramref name="by"/> is negative.</exception>
-    /// <remarks>
-    /// <paramref name="by"/> is not validated here - an out-of-range value surfaces as whatever
-    /// <see cref="Array.Copy(Array, int, Array, int, int)"/> throws, which names its own parameter
-    /// rather than <c>by</c>.
-    /// </remarks>
     public static T[] ShiftRight<T>(this T[]? input, int by = 1, T fillValue = default!)
     {
-        if (input == null)
+        return Shift(input, by, fillValue, NegativeAdjustmentType.Reject, OverflowWrapType.Reject,
+            towardsStart: false);
+    }
+
+    /// <summary>
+    /// Moves every element of an array towards the end, filling the slots vacated at the start,
+    /// choosing what happens when <paramref name="by"/> falls outside the array.
+    /// </summary>
+    /// <typeparam name="T">The element type of the array.</typeparam>
+    /// <param name="input">The array to shift.</param>
+    /// <param name="by">The number of positions to move each element by.</param>
+    /// <param name="fillValue">The value to put in the slots vacated at the start of the array.</param>
+    /// <param name="negativeAdjustment">
+    /// What to do when <paramref name="by"/> is negative.
+    /// <see cref="NegativeAdjustmentType.Allow"/> shifts left instead.
+    /// </param>
+    /// <param name="overflowWrap">
+    /// What to do when <paramref name="by"/> is beyond the length of <paramref name="input"/>.
+    /// Rejected by default; <see cref="OverflowWrapType.Allow"/> wraps it modulo the length.
+    /// </param>
+    /// <returns>
+    /// A new array the same length as <paramref name="input"/>, or an empty array if
+    /// <paramref name="input"/> is null or empty.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="by"/> is negative and <paramref name="negativeAdjustment"/> is
+    /// <see cref="NegativeAdjustmentType.Reject"/>, or beyond the length of
+    /// <paramref name="input"/> and <paramref name="overflowWrap"/> is
+    /// <see cref="OverflowWrapType.Reject"/>.
+    /// </exception>
+    /// <remarks>
+    /// <paramref name="negativeAdjustment"/> is required rather than optional so that this overload
+    /// cannot be ambiguous with the three argument one, which is kept so that assemblies compiled
+    /// against 3.3 and earlier keep binding. The consequence is that <paramref name="by"/> and
+    /// <paramref name="fillValue"/> have to be passed explicitly to reach either option.
+    /// </remarks>
+    public static T[] ShiftRight<T>(this T[]? input, int by, T fillValue,
+        NegativeAdjustmentType negativeAdjustment,
+        OverflowWrapType overflowWrap = OverflowWrapType.Reject)
+    {
+        return Shift(input, by, fillValue, negativeAdjustment, overflowWrap, towardsStart: false);
+    }
+
+    /// <summary>
+    /// The shared implementation behind both overloads of <c>ShiftLeft</c> and <c>ShiftRight</c>,
+    /// so neither the two directions nor the two overloads can disagree about how <c>by</c> is
+    /// validated or resolved.
+    /// </summary>
+    /// <remarks>
+    /// <c>by</c> is resolved in <see cref="long"/> so that <see cref="int.MinValue"/>, whose
+    /// magnitude has no <see cref="int"/> representation, is handled like any other negative value
+    /// rather than overflowing on negation.
+    /// </remarks>
+    private static T[] Shift<T>(T[]? input, int by, T fillValue,
+        NegativeAdjustmentType negativeAdjustment, OverflowWrapType overflowWrap, bool towardsStart)
+    {
+        if (input == null || input.Length == 0)
         {
+            // Nothing to shift, and no length to validate by against - every by is equally
+            // meaningless here, so none of them is singled out as an error.
             return [];
         }
 
-        var shiftedArray = new T[input.Length];
-        Array.Copy(input, 0, shiftedArray, by, input.Length - by);
+        long resolved = by;
 
-        for (var x = 0; x < by; ++x)
+        if (resolved < 0)
         {
-            shiftedArray[x] = fillValue;
+            if (negativeAdjustment == NegativeAdjustmentType.Reject)
+            {
+                throw new ArgumentOutOfRangeException(nameof(by), by,
+                    "by must not be negative. Pass NegativeAdjustmentType.Allow to shift in the opposite direction instead.");
+            }
+
+            towardsStart = !towardsStart;
+            resolved = -resolved;
+        }
+
+        if (resolved > input.Length)
+        {
+            if (overflowWrap == OverflowWrapType.Reject)
+            {
+                throw new ArgumentOutOfRangeException(nameof(by), by,
+                    "by must not be greater than the length of the array. Pass OverflowWrapType.Allow to wrap it around the length instead.");
+            }
+
+            resolved %= input.Length;
+        }
+
+        var amount = (int)resolved;
+
+        var shiftedArray = new T[input.Length];
+
+        if (towardsStart)
+        {
+            Array.Copy(input, amount, shiftedArray, 0, input.Length - amount);
+
+            for (var x = input.Length - amount; x < input.Length; ++x)
+            {
+                shiftedArray[x] = fillValue;
+            }
+        }
+        else
+        {
+            Array.Copy(input, 0, shiftedArray, amount, input.Length - amount);
+
+            for (var x = 0; x < amount; ++x)
+            {
+                shiftedArray[x] = fillValue;
+            }
         }
 
         return shiftedArray;

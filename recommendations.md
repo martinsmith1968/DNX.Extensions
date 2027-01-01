@@ -10,19 +10,36 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ### Low impact
 
-- `ArrayExtensions.ShiftLeft` / `ShiftRight` do not validate `by`. A value above the array length,
-  or below zero, falls through to `Array.Copy` and surfaces as its exception, naming `length`,
-  `sourceIndex` or `sourceArray` rather than `by` - and the two methods do not even agree on the
-  type (`ShiftLeft(-1)` throws `ArgumentOutOfRangeException`, `ShiftRight(-1)` throws
-  `ArgumentException`). Every other array method in the file guards its arguments with `Guard`.
-  Documented as-is in the XML docs for now, rather than changed - tightening it would alter which
-  exception callers see.
 - `MutexManager` (`src/DNX.Extensions/Threading/Mutexes/MutexManager.cs`) has no dedicated test
   file of its own - it's exercised via `tests/DNX.Extensions.Tests/Threading/MutexTests.cs`
   instead (`Acquire`, `AcquireNoWait`, `CanAcquire` are all covered there). Cosmetic at most; not
   an actual coverage gap.
 
 ## Resolved
+
+- **`ArrayExtensions.ShiftLeft` / `ShiftRight` now validate `by`** (3.4). Neither used to, so an
+  out-of-range value fell through to `Array.Copy` and surfaced as its complaint about parameters the
+  caller never passed - and the two methods disagreed on the exception type for the identical
+  mistake. Verified against the running code rather than read from the source: `ShiftLeft(-1)` threw
+  `ArgumentOutOfRangeException` for `sourceIndex`, while `ShiftRight(-1)` threw `ArgumentException`
+  saying *"Source array was not long enough"*, blaming the array for a bad argument.
+  - Both now throw `ArgumentOutOfRangeException` naming `by`, from one shared implementation so they
+    cannot drift apart again, and the message says which option would accept that value.
+  - `NegativeAdjustmentType` and `OverflowWrapType` let a caller opt in: a negative `by` shifts the
+    other way, and a `by` beyond the length wraps modulo the number of elements. Both default to
+    `Reject`. A `by` of exactly the length is untouched by either - it is already meaningful, and is
+    never wrapped.
+  - **Kept binary compatible deliberately.** The options are a second overload, with
+    `negativeAdjustment` required so it cannot be ambiguous with the original three argument form,
+    which is unchanged. Adding optional parameters to the existing methods would have been a
+    `MissingMethodException` for every assembly compiled against 3.3, because optional arguments are
+    baked into the call site - confirmed by checking the metadata, where the three argument
+    signature had disappeared entirely before this was corrected. A reflection test pins both
+    overloads.
+  - The coverage gap that let this survive is closed: there had been no test for a negative or
+    oversized `by` at all. There are now 35 per target framework, including both signs, exact
+    multiples of the length, `int.MinValue` (whose magnitude has no `int` representation, so `by` is
+    resolved in `long`), the empty array, and an explicit test that the two directions agree.
 
 - **The explicit `Microsoft.SourceLink.GitHub` reference is gone - the SDK provides it**
   (2027-01-01). SourceLink itself stays, and was never the question: it was already configured and
