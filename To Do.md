@@ -305,4 +305,27 @@ current pipeline gets right and must not lose.
 
 ## NuGet signing
 
-- [ ] https://timheuer.com/blog/use-nuget-with-github-actions-github-packages/
+- [x] **Decided 2027-01-01: not yet.** Author signing is affordable - Certum's open source code
+  signing offer is around 25 EUR a year - but NuGet.org does not require it, so it buys nothing today
+  beyond authenticity. Revisit if **NuGet.org starts enforcing it**, or if **being unsigned becomes a
+  user adoption concern**. Those are the two triggers; nothing else changes the calculus
+  - What the package already has without it: SourceLink, deterministic builds and
+    `ContinuousIntegrationBuild`, plus the published `.snupkg`. Those give provenance and
+    tamper-evidence; signing would add *authenticity* on top, not integrity from scratch
+  - Three things that would have to be settled when it is revisited, from
+    [Signing NuGet Packages](https://learn.microsoft.com/en-us/nuget/create-packages/sign-a-package)
+    (read 2027-01-01):
+    - NuGet.org **rejects self-issued certificates**, so it needs a CA-issued cert - no test-drive
+      with a self-signed one
+    - Registering a certificate on the account is **all or nothing**: from then on *every* package
+      submission must be signed with one of the registered certs. That is a pipeline commitment
+      rather than an experiment, and it would gate every CI publish
+    - Code signing keys now generally have to live on hardware or an HSM, which is the awkward part
+      for unattended signing in GitHub Actions. **Check what the chosen CA offers for automated
+      signing first** - this is the likely deciding constraint, not the price
+  - The link this item carried
+    ([timheuer.com](https://timheuer.com/blog/use-nuget-with-github-actions-github-packages/)) is
+    about publishing to GitHub Packages from Actions rather than about signing, so it was never the
+    reference this item needed. Publishing is already solved here, via NuGet OIDC in `ci-build.yml`
+  - `dotnet nuget sign` is the command if and when it happens:
+    [reference](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-nuget-sign)

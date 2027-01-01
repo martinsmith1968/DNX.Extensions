@@ -8,14 +8,54 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ## Open
 
-### Low impact
+### Needs a decision
 
-- `MutexManager` (`src/DNX.Extensions/Threading/Mutexes/MutexManager.cs`) has no dedicated test
-  file of its own - it's exercised via `tests/DNX.Extensions.Tests/Threading/MutexTests.cs`
-  instead (`Acquire`, `AcquireNoWait`, `CanAcquire` are all covered there). Cosmetic at most; not
-  an actual coverage gap.
+- **`MutexManager` deadlocks under the exact contention it exists to manage.** `Acquire` holds
+  `MutexManagerLocker` for the whole of its body, and `new Mutex(name)` blocks inside that scope on
+  `Monitor.Enter(LockObject)`. So a second thread waiting for a held name is holding the manager's
+  lock while it waits - and the owner's `Dispose` calls `MutexManager.Release`, which needs that
+  same lock. Neither side can proceed. Measured rather than reasoned about:
+
+  ```
+  blockedInitially=True  disposeCompleted=False  waiterGotThrough=False  waiterStatus=Running
+  ```
+
+  - `Dispose` never returns and the waiter never acquires; both threads are wedged for the life of
+    the process. **`Acquire` is therefore unusable across threads**, which is the only situation a
+    named mutex manager is for.
+  - It survived because every existing test is single-threaded, which is also why the new
+    `MutexManagerTests` leaves cross-thread contention uncovered: a test for it would hang the run
+    rather than fail it.
+  - The fix is threading design rather than a guard. The obvious move - construct the `Mutex`, and
+    take the named lock, outside `MutexManagerLocker` - runs straight into the race the comment in
+    `AcquireNoWait` says the single lock scope exists to prevent, where another thread registers the
+    same name between the `ContainsKey` test and the `Acquire`. Resolving both at once probably
+    means separating "reserve the name" from "wait for the lock", so the registry lock is only ever
+    held briefly and never across a wait.
+  - Held back rather than attempted, because it changes the concurrency contract of a public type.
+
+- **`MutexManager.Acquire(name)` twice on one thread throws a dictionary error.** `Monitor` is
+  reentrant, so the named lock is taken again without waiting, and the failure surfaces from
+  `Dictionary.Add` inside `Register` as *"An item with the same key has already been added"* - an
+  implementation detail, naming neither `name` nor the method the caller called. The XML docs say it
+  waits for the name to become available; on one thread it neither waits nor returns.
+  - Same shape as the four `NullReferenceException`s and the `ShiftLeft` / `ShiftRight` messages:
+    the caller is handed an internal failure rather than a statement about their argument.
+  - The first mutex is left intact, so the caller is not left in a broken state - verified, and
+    pinned by a test.
+  - What it *should* do is the same decision as the item above, and is best taken with it: return
+    the existing mutex, throw something that names the problem, or reject reentrancy explicitly.
 
 ## Resolved
+
+- **`MutexManager` has a dedicated test file** (3.5):
+  `tests/DNX.Extensions.Tests/Threading/MutexManagerTests.cs`, 14 tests covering the registry and
+  all three acquisition entry points, where before it was only exercised incidentally through
+  `MutexTests`. Writing it is what turned up the two open items above - the deadlock and the
+  reentrant-acquire error - neither of which the incidental coverage could have found, because all
+  of it ran on one thread.
+  - The file says in its own remarks why every test is single-threaded, so the gap is deliberate and
+    legible rather than looking like an oversight.
 
 - **`ArrayExtensions.ShiftLeft` / `ShiftRight` now validate `by`** (3.4). Neither used to, so an
   out-of-range value fell through to `Array.Copy` and surfaced as its complaint about parameters the
