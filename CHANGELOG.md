@@ -4,6 +4,55 @@ Notable changes per release. Versions are published as `<major>.<minor>.<yyddd>.
 every build of `main` produces a package - this file records the changes worth knowing about rather
 than every published version.
 
+## 3.4
+
+### Fixed
+
+**`ShiftLeft` and `ShiftRight` disagreed with each other about a bad `by`, and neither named it.**
+Neither validated `by` before handing it to `Array.Copy`, so the caller got that method's complaint
+about parameters they never passed:
+
+- `ShiftLeft(by: -1)` threw `ArgumentOutOfRangeException` for `sourceIndex`
+- `ShiftRight(by: -1)` threw `ArgumentException` claiming *"Source array was not long enough"* -
+  blaming the array for what was wrong with the argument
+- `by` beyond the length threw `ArgumentOutOfRangeException` reporting a negative `length`
+
+Both now throw `ArgumentOutOfRangeException` naming `by`, with the same message for the same
+mistake, and the message says which option accepts that value instead. The two directions share one
+implementation, so they cannot drift apart again.
+
+An empty array now returns an empty array for any `by`, as a null input already did; it used to
+throw for any `by` above zero.
+
+### Added
+
+- **`NegativeAdjustmentType` and `OverflowWrapType` let a caller opt into the values that are
+  otherwise rejected.**
+  - `NegativeAdjustmentType.Allow` shifts the other way instead, so `ShiftLeft(by: -2)` behaves as
+    `ShiftRight(by: 2)`.
+  - `OverflowWrapType.Allow` wraps `by` modulo the number of elements.
+  - Both default to `Reject`, which is the behaviour described under Fixed. A `by` of exactly the
+    length is not affected by either: every element leaves and every slot takes the fill value,
+    which is already meaningful, so it is never wrapped.
+  - See [docs/Arrays.md](docs/Arrays.md#shifting-outside-the-array) for the combinations, including
+    the two consequences of modulo and why a negative `by` beyond the length needs both options.
+
+### Notes for consumers
+
+**Nothing is binary breaking.** The options are a second overload; the original three argument
+`ShiftLeft(T[], int, T)` and `ShiftRight(T[], int, T)` are unchanged, so an assembly compiled
+against 3.3 keeps binding to them without recompiling. Adding the parameters to the existing methods
+instead would have been a `MissingMethodException` for every such caller, because optional arguments
+are baked into the call site. A test pins both overloads by reflection.
+
+`negativeAdjustment` is required on that second overload rather than optional, so the two cannot be
+ambiguous. The cost is that `by` and `fillValue` have to be passed explicitly to reach either
+option.
+
+**The exception type changes for one input.** `ShiftRight(by: -1)` threw `ArgumentException` and now
+throws `ArgumentOutOfRangeException`. Code catching the former specifically - rather than
+`ArgumentException`, which the latter derives from - would stop catching it.
+
 ## 3.3
 
 ### Fixed
