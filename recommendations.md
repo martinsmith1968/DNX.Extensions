@@ -17,14 +17,6 @@ original analysis have since been resolved (see "Resolved" below); the open item
   `ArgumentException`). Every other array method in the file guards its arguments with `Guard`.
   Documented as-is in the XML docs for now, rather than changed - tightening it would alter which
   exception callers see.
-- **`DNX.Extensions.Tests` is still `<Nullable>disable</Nullable>`**, now that the library project
-  is `enable` (see Resolved). Flipping the test project raises **506 warnings per target framework**,
-  measured by doing it: 320 CS8600 and 204 CS8625 (null assigned to, or passed as, a non-nullable
-  reference) and 240 CS8604 (possible null argument) dominate, which is exactly what a suite whose
-  job is to test null handling looks like. Annotating them would mean `null!` at several hundred
-  sites, making the tests *less* direct about what they are testing. Left `disable` deliberately
-  rather than by omission.
-  - `DNX.Extensions.Benchmarks` has been `enable` all along and needs nothing.
 - `MutexManager` (`src/DNX.Extensions/Threading/Mutexes/MutexManager.cs`) has no dedicated test
   file of its own - it's exercised via `tests/DNX.Extensions.Tests/Threading/MutexTests.cs`
   instead (`Acquire`, `AcquireNoWait`, `CanAcquire` are all covered there). Cosmetic at most; not
@@ -50,6 +42,22 @@ original analysis have since been resolved (see "Resolved" below); the open item
       CS8602 in `StringInterpolation.FilterParameterValues` that three clean solution builds had
       missed, because `dotnet build` had been treating that target as up to date. It needs
       `--no-incremental` to be checked at all.
+  - **`DNX.Extensions.Tests` stays `<Nullable>disable</Nullable>` (decided 2027-01-01)** - not as a
+    loose end, but because **the test project has to be able to represent every form of caller**,
+    and the default form is one built with `<Nullable>disable</Nullable>` that passes null wherever
+    it likes. That is the caller
+    [the never-null invariant](README.md#this-library-never-throws-nullreferenceexception) exists
+    for, so a test passing null to a non-nullable parameter is the case under test rather than a
+    defect in the test.
+    - Enabling it was tried and measured: **506 warnings per target framework**, dominated by 320
+      CS8600 and 204 CS8625 (null assigned to, or passed as, a non-nullable reference) and 240
+      CS8604 (possible null argument) - which is simply what that coverage looks like when the
+      compiler is asked to object to it.
+    - The cost is not the 506 `null!` suffixes; it is what happens *next time*. Someone adding a
+      test for a null input would meet a warning and be nudged into narrowing the test to silence
+      it, which loses coverage of exactly the inputs this library promises to survive.
+    - `DNX.Extensions.Benchmarks` has been `enable` all along and needs nothing: it measures call
+      shapes rather than null handling.
   - The rule the pass follows is recorded in
     [README.md](README.md#this-library-never-throws-nullreferenceexception): a nullable parameter is
     one the code already checks, and a non-nullable reference parameter leaves null as the caller's
