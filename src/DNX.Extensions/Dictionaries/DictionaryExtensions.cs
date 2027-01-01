@@ -9,6 +9,8 @@ using DNX.Extensions.Validation.BuiltInTypes;
 
 namespace DNX.Extensions.Dictionaries;
 
+#nullable enable
+
 /// <summary>
 /// Dictionary Extensions
 /// </summary>
@@ -23,12 +25,13 @@ public static class DictionaryExtensions
     /// <param name="key">The key.</param>
     /// <param name="defaultValue">The default value.</param>
     /// <returns></returns>
-    public static TV GetValue<TK, TV>(this IDictionary<TK, TV> dictionary, TK key, TV defaultValue = default)
+    public static TV? GetValue<TK, TV>(this IDictionary<TK, TV> dictionary, TK key, TV? defaultValue = default)
+        where TK : notnull
     {
         Guard.IsNotNull(dictionary);
         if (!typeof(TK).IsValueType)
         {
-            Guard.IsNotNull((object)key, nameof(key));
+            Guard.IsNotNull((object?)key, nameof(key));
         }
 
         return dictionary.TryGetValue(key, out var value)
@@ -46,11 +49,12 @@ public static class DictionaryExtensions
     /// <param name="value">The value.</param>
     /// <exception cref="System.ArgumentNullException">dictionary or key</exception>
     public static void SetValue<TK, TV>(this IDictionary<TK, TV> dictionary, TK key, TV value)
+        where TK : notnull
     {
         Guard.IsNotNull(dictionary);
         if (!typeof(TK).IsValueType)
         {
-            Guard.IsNotNull((object)key, nameof(key));
+            Guard.IsNotNull((object?)key, nameof(key));
         }
 
 
@@ -92,7 +96,7 @@ public static class DictionaryExtensions
         var dictionary = (text ?? string.Empty)
             .Split(elementSeparator.ToCharArray(), StringSplitOptions.RemoveEmptyEntries)
             .ToDictionary(
-                x => x.Split(valueSeparator.ToCharArray()).FirstOrDefault(),
+                x => x.Split(valueSeparator.ToCharArray())[0],
                 x => string.Join(valueSeparator, x.Split(valueSeparator.ToCharArray()).Skip(1))
             );
 
@@ -129,6 +133,7 @@ public static class DictionaryExtensions
     /// <returns>Dictionary&lt;TK, TV&gt;.</returns>
     /// <remarks>Source and target dictionaries are left untouched</remarks>
     public static IDictionary<TK, TV> MergeWith<TK, TV>(this IDictionary<TK, TV> dictionary, IDictionary<TK, TV> other, MergeTechnique mergeTechnique = MergeTechnique.Unique)
+        where TK : notnull
     {
         var result = MergeAll(mergeTechnique, dictionary, other);
 
@@ -145,6 +150,7 @@ public static class DictionaryExtensions
     /// <returns>Dictionary&lt;TK, TV&gt;.</returns>
     /// <exception cref="System.ArgumentException">Invalid or unsupported Merge Technique - mergeTechnique</exception>
     public static IDictionary<TK, TV> MergeAll<TK, TV>(MergeTechnique mergeTechnique, params IDictionary<TK, TV>[] dictionaries)
+        where TK : notnull
     {
         return mergeTechnique switch
         {
@@ -163,6 +169,7 @@ public static class DictionaryExtensions
     /// <param name="dictionaries">The dictionaries.</param>
     /// <returns>Dictionary&lt;TK, TV&gt;.</returns>
     public static IDictionary<TK, TV> MergeUnique<TK, TV>(params IDictionary<TK, TV>[] dictionaries)
+        where TK : notnull
     {
         var dict = dictionaries.SelectMany(d => d)
             .ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -178,6 +185,7 @@ public static class DictionaryExtensions
     /// <param name="dictionaries">The dictionaries.</param>
     /// <returns>Dictionary&lt;TK, TV&gt;.</returns>
     public static IDictionary<TK, TV> MergeFirst<TK, TV>(params IDictionary<TK, TV>[] dictionaries)
+        where TK : notnull
     {
         var result = dictionaries.SelectMany(dict => dict)
             .ToLookup(pair => pair.Key, pair => pair.Value)
@@ -194,6 +202,7 @@ public static class DictionaryExtensions
     /// <param name="dictionaries">The dictionaries.</param>
     /// <returns>Dictionary&lt;TK, TV&gt;.</returns>
     public static IDictionary<TK, TV> MergeLast<TK, TV>(params IDictionary<TK, TV>[] dictionaries)
+        where TK : notnull
     {
         var result = dictionaries.SelectMany(dict => dict)
             .ToLookup(pair => pair.Key, pair => pair.Value)
@@ -210,7 +219,7 @@ public static class DictionaryExtensions
         // TODO: Should really use AsDictionary
 
         var expando = new ExpandoObject();
-        IDictionary<string, object> expandoDict = expando;
+        IDictionary<string, object?> expandoDict = expando;
 
         // go through the items in the dictionary and copy over the key value pairs)
         foreach (var kvp in dictionary)

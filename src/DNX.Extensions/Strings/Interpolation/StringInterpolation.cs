@@ -6,6 +6,8 @@ using DNX.Extensions.Linq;
 
 namespace DNX.Extensions.Strings.Interpolation;
 
+#nullable enable
+
 /// <summary>
 /// StringInterpolator to simulate and extend named string interpolation available in C# 6.0
 /// </summary>
@@ -19,7 +21,7 @@ public static class StringInterpolator
     /// <param name="namePrefix">The name prefix.</param>
     /// <param name="ignoreErrors">if set to <c>true</c> [ignore errors].</param>
     /// <returns>System.String.</returns>
-    public static string InterpolateWith(this string text, object instance, string namePrefix = null, bool ignoreErrors = false)
+    public static string? InterpolateWith(this string? text, object instance, string? namePrefix = null, bool ignoreErrors = false)
     {
         var namedInstance = new NamedInstance(instance, namePrefix);
 
@@ -33,7 +35,7 @@ public static class StringInterpolator
     /// <param name="namedInstance">The named instance.</param>
     /// <param name="ignoreErrors">if set to <c>true</c> [ignore errors].</param>
     /// <returns>System.String.</returns>
-    public static string InterpolateWith(this string text, NamedInstance namedInstance, bool ignoreErrors = false)
+    public static string? InterpolateWith(this string? text, NamedInstance namedInstance, bool ignoreErrors = false)
     {
         var namedInstances = new List<NamedInstance>()
         {
@@ -50,10 +52,10 @@ public static class StringInterpolator
     /// <param name="namedInstances">The named instances.</param>
     /// <param name="ignoreErrors">if set to <c>true</c> [ignore errors].</param>
     /// <returns>System.String.</returns>
-    public static string InterpolateWithAll(this string text, IList<NamedInstance> namedInstances, bool ignoreErrors = false)
+    public static string? InterpolateWithAll(this string? text, IList<NamedInstance> namedInstances, bool ignoreErrors = false)
     {
         var dictionaries = namedInstances
-            .Select(d => d.ToDictionary())
+            .Select(d => d.ToDictionary()!)
             .ToArray();
 
         var paramValues = DictionaryExtensions.MergeFirst(dictionaries);
@@ -72,7 +74,7 @@ public static class StringInterpolator
     /// <param name="paramValues">The parameter values.</param>
     /// <param name="ignoreErrors">if set to <c>true</c> [ignore errors].</param>
     /// <returns>System.String.</returns>
-    public static string InterpolateWithAll<T>(this string text, IDictionary<string, T> paramValues, bool ignoreErrors = false)
+    public static string? InterpolateWithAll<T>(this string? text, IDictionary<string, T> paramValues, bool ignoreErrors = false)
     {
         if (!paramValues.HasAny())
         {
@@ -97,7 +99,7 @@ public static class StringInterpolator
         try
         {
             var values = paramValues
-                .Select(x => (object)x.Value);
+                .Select(x => (object?)x.Value);
 
             var formattedText = string.Format(format, values.ToArray());
 
@@ -121,7 +123,7 @@ public static class StringInterpolator
     /// <param name="format">The format.</param>
     /// <returns>System.String.</returns>
     [ExcludeFromCodeCoverage]
-    internal static void FilterParameterValues(IDictionary<string, object> parameterValues, string format)
+    internal static void FilterParameterValues<T>(IDictionary<string, T> parameterValues, string? format)
     {
         if (parameterValues == null || string.IsNullOrEmpty(format))
             return;

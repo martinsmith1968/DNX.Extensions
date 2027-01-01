@@ -7,6 +7,8 @@ using DNX.Extensions.Linq;
 // ReSharper disable once LoopCanBeConvertedToQuery
 namespace DNX.Extensions.Strings;
 
+#nullable enable
+
 /// <summary>
 /// Regex String Extensions.
 /// </summary>
@@ -35,7 +37,7 @@ public static class RegexStringExtensions
     /// <param name="keyGroupName">Name of the key group.</param>
     /// <param name="valueGroupName">Name of the value group.</param>
     /// <returns>KeyValuePair&lt;System.String, System.String&gt;.</returns>
-    public static KeyValuePair<string, string> ParseToKeyValuePair(this string text, string regExpression, string keyGroupName = "1", string valueGroupName = "2")
+    public static KeyValuePair<string, string?> ParseToKeyValuePair(this string text, string regExpression, string keyGroupName = "1", string valueGroupName = "2")
     {
         var values = text.ParseFirstMatchToDictionary(regExpression);
 
@@ -44,8 +46,8 @@ public static class RegexStringExtensions
             return default;
         }
 
-        var result = new KeyValuePair<string, string>(
-            values.GetValue(keyGroupName),
+        var result = new KeyValuePair<string, string?>(
+            values.GetValue(keyGroupName)!,
             values.GetValue(valueGroupName)
         );
 
@@ -60,7 +62,7 @@ public static class RegexStringExtensions
     /// <param name="keyGroupName">Name of the key group.</param>
     /// <param name="valueGroupName">Name of the value group.</param>
     /// <returns>Dictionary&lt;System.String, System.String&gt;.</returns>
-    public static Dictionary<string, string> ParseToDictionary(this IEnumerable<string> input, string regExpression, string keyGroupName = "1", string valueGroupName = "2")
+    public static Dictionary<string, string?> ParseToDictionary(this IEnumerable<string> input, string regExpression, string keyGroupName = "1", string valueGroupName = "2")
     {
         var values = input
             .Select(x => x.ParseToKeyValuePair(regExpression, keyGroupName, valueGroupName))
@@ -79,13 +81,13 @@ public static class RegexStringExtensions
     /// <param name="text">The text.</param>
     /// <param name="regExpression">The reg expression.</param>
     /// <returns>List&lt;Dictionary&lt;System.String, System.String&gt;&gt;.</returns>
-    public static List<Dictionary<string, string>> ParseToDictionaryList(this string text, string regExpression)
+    public static List<Dictionary<string, string?>> ParseToDictionaryList(this string text, string regExpression)
     {
         var regex = new Regex(regExpression);
 
         var matches = regex.Matches(text);
 
-        var result = new List<Dictionary<string, string>>();
+        var result = new List<Dictionary<string, string?>>();
 
         foreach (Match match in matches)
         {
@@ -94,7 +96,7 @@ public static class RegexStringExtensions
                 .Cast<Group>()
                 .ToDictionary(
                     g => GetGroupName(regex, index++),
-                    v => v.Value
+                    v => (string?)v.Value
                 );
 
             result.Add(dictionary);
@@ -109,7 +111,7 @@ public static class RegexStringExtensions
     /// <param name="text">The text.</param>
     /// <param name="regExpression">The regular expression.</param>
     /// <returns>Dictionary&lt;System.String, System.String&gt;.</returns>
-    public static Dictionary<string, string> ParseFirstMatchToDictionary(this string text, string regExpression)
+    public static Dictionary<string, string?>? ParseFirstMatchToDictionary(this string text, string regExpression)
     {
         var dictionary = ParseToDictionaryList(text, regExpression);
 
