@@ -34,15 +34,26 @@
   <PropertyGroup>
     <Authors>Martin Smith</Authors>
     <Copyright>Copyright © 2016-2026 DNX Solutions Ltd</Copyright>
-    <Title>DNX.Extensions</Title>
-    <Description>.NET Extensions and helpers for Core and Common .NET types</Description>
+    <Title>DNX.Extensions - extension methods, guard clauses and helpers for .NET</Title>
+    <!--
+      Description and PackageTags are what NuGet search matches on. "DNX" is not a word anyone
+      searches for, so these carry all of the discoverability - keep them in terms of the problems
+      the library solves rather than in terms of itself.
+
+      Description is deliberately unindented: whitespace inside the element is copied verbatim into
+      the generated .nuspec, and nuget.org renders it as plain text, so indenting to match the csproj
+      would show up as indentation on the package page.
+    -->
+<Description>Extension methods and helpers for the things the .NET base class library leaves out: string manipulation and parsing, guard clauses and argument validation, enum descriptions and flags, dictionary merging, date and time parts, retry and safe execution, numeric range checks, reflection and type conversion.
+
+Never throws NullReferenceException - a nullable argument is one the library checks. Targets netstandard2.0, net8.0 and net10.0, with nullable reference type annotations throughout. No package dependencies on net8.0 or net10.0; netstandard2.0 adds Microsoft.CSharp for DLR support.</Description>
     <Trademark>DNX.Extensions</Trademark>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageProjectUrl>https://github.com/martinsmith1968/DNX.Extensions</PackageProjectUrl>
     <RepositoryUrl>https://github.com/martinsmith1968/DNX.Extensions</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageId>DNX.Extensions</PackageId>
-    <PackageTags>DNX helpers extensions string array linq</PackageTags>
+    <PackageTags>extension-methods string-extensions guard-clauses argument-validation enum-description enum-flags dictionary-merge datetime-extensions retry range-check reflection type-conversion linq-extensions nullable netstandard</PackageTags>
     <PackageIcon>favicon-32x32.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/martinsmith1968/DNX.Extensions/main/images/favicon-32x32.png</PackageIconUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
