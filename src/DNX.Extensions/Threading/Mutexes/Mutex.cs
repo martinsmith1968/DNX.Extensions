@@ -58,7 +58,11 @@ public class Mutex : IDisposable
     /// </summary>
     /// <param name="name">The name.</param>
     /// <param name="lockObject">The lock object.</param>
-    internal Mutex(string name, object lockObject)
+    /// <param name="lockAlreadyHeld">
+    /// <c>true</c> when the caller has already taken <paramref name="lockObject"/> - used by
+    /// <see cref="TryCreate"/>, which has to test the lock before deciding to construct at all.
+    /// </param>
+    internal Mutex(string name, object lockObject, bool lockAlreadyHeld = false)
     {
         State = MutexState.Waiting;
         LockObject = lockObject;
@@ -66,8 +70,57 @@ public class Mutex : IDisposable
         Timestamp = DateTime.UtcNow;
         ThreadId = Thread.CurrentThread.ManagedThreadId;
 
-        AcquireLock();
-        MutexManager.Register(this);
+        if (lockAlreadyHeld)
+        {
+            State = MutexState.Acquired;
+        }
+        else
+        {
+            AcquireLock();
+        }
+
+        try
+        {
+            MutexManager.Register(this);
+        }
+        catch
+        {
+            // Registration is the last step, and it rejects a reentrant acquisition. If it fails
+            // the lock must not be left held - whichever of this constructor or the caller took it.
+            ReleaseLock();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Acquires the named lock without waiting for it, returning <c>null</c> rather than blocking
+    /// if another thread holds it.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The acquired <see cref="Mutex"/>, or <c>null</c> if it could not be taken now.</returns>
+    /// <remarks>
+    /// For another thread's lock the <see cref="Monitor"/> is what decides, rather than a lookup in
+    /// <see cref="MutexManager.Mutexes"/>: a mutex takes its lock before it registers, so a name can
+    /// be held without yet appearing in the registry, and a registry test would both miss that and
+    /// have to be held across the wait it is trying to avoid.
+    /// <para>
+    /// The calling thread's own lock is the one case the registry answers better, because
+    /// <see cref="Monitor"/> is reentrant and would hand the lock straight back. That test cannot go
+    /// stale - only the holding thread can release it - so it is safe to make before trying.
+    /// </para>
+    /// </remarks>
+    internal static Mutex? TryCreate(string name)
+    {
+        if (MutexManager.IsHeldByCurrentThread(name))
+        {
+            return null;
+        }
+
+        var lockObject = GetLockObject(name);
+
+        return Monitor.TryEnter(lockObject)
+            ? new Mutex(name, lockObject, lockAlreadyHeld: true)
+            : null;
     }
 
     /// <inheritdoc />

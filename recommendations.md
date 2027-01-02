@@ -8,14 +8,47 @@ original analysis have since been resolved (see "Resolved" below); the open item
 
 ## Open
 
-### Low impact
-
-- `MutexManager` (`src/DNX.Extensions/Threading/Mutexes/MutexManager.cs`) has no dedicated test
-  file of its own - it's exercised via `tests/DNX.Extensions.Tests/Threading/MutexTests.cs`
-  instead (`Acquire`, `AcquireNoWait`, `CanAcquire` are all covered there). Cosmetic at most; not
-  an actual coverage gap.
+**Nothing outstanding.** Every item raised by the original analysis, and everything found while
+working through it, has been either fixed or decided - each one recorded below with what was done
+and why. New findings go here as they turn up.
 
 ## Resolved
+
+- **`MutexManager`'s deadlock and its reentrant-acquire error are both fixed** (3.5). They had one
+  root cause between them - the registry lock being held across a wait - and the fix was mostly
+  removing that.
+  - **The deadlock was a lock-ordering inversion.** The owner held the named lock and wanted the
+    registry lock, via `Dispose` -> `Release`; a waiter held the registry lock and wanted the named
+    lock. `Acquire` no longer takes the registry lock, so every path takes the named lock first and
+    the registry lock second, and only briefly. `Dispose`'s existing order - deregister, *then*
+    `Monitor.Exit` - was already correct and is left alone, because reversing it would let a new
+    owner register before the old one had deregistered.
+  - **`AcquireNoWait` now asks the `Monitor`, not the registry.** `Monitor.TryEnter` is what "no
+    wait" actually means. The registry lookup it used before was racy in its own right - a mutex
+    takes its lock before it registers - and had to be held across the very wait it was avoiding,
+    which is how that path reached the deadlock too.
+  - **Reentrancy is rejected** in `Register`, the single choke point every acquisition passes
+    through, including the public `Mutex(string)` constructor, so it cannot be bypassed. The caller
+    gives the named lock back if it throws, which a test pins by checking that one `Dispose` still
+    frees the name afterwards. `AcquireNoWait` returns `null` for that case instead of throwing,
+    which keeps its documented contract: the name genuinely cannot be taken.
+  - **Two things the tests turned up, now documented rather than changed:** a `Mutex` must be
+    disposed on the thread that acquired it, because `Monitor` has thread affinity - found by
+    writing a test that did not, and getting `SynchronizationLockException` - and `CanAcquire` is
+    advisory, since its answer can be stale before the caller reads it.
+  - The cross-thread tests that could not be written before now exist, including one that counts
+    concurrent occupancy across eight threads contending for one name. Every wait is bounded and
+    asserted on, so a regression fails rather than hangs; the `xUnit1031` suppression says exactly
+    that, because the analyzer assumes the opposite.
+
+- **`MutexManager` has a dedicated test file** (3.5):
+  `tests/DNX.Extensions.Tests/Threading/MutexManagerTests.cs`, 14 tests covering the registry and
+  all three acquisition entry points, where before it was only exercised incidentally through
+  `MutexTests`. Writing it is what turned up the two open items above - the deadlock and the
+  reentrant-acquire error - neither of which the incidental coverage could have found, because all
+  of it ran on one thread.
+  - The file says in its own remarks why every test is single-threaded, so the gap is deliberate and
+    legible rather than looking like an oversight.
 
 - **`ArrayExtensions.ShiftLeft` / `ShiftRight` now validate `by`** (3.4). Neither used to, so an
   out-of-range value fell through to `Array.Copy` and surfaced as its complaint about parameters the

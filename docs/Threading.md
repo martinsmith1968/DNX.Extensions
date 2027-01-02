@@ -167,11 +167,16 @@ Lock objects are cached process-wide per name, so two `Mutex` instances created 
 
 | Constructor | Parameters | Description |
 | --- | --- | --- |
-| Mutex(string) | name | Blocks until the named lock is acquired, then registers itself with `MutexManager` |
+| Mutex(string) | name | Blocks until the named lock is acquired, then registers itself with `MutexManager`. Throws `InvalidOperationException` if the calling thread already holds `name` |
 
 | Method Name | Parameters | Description |
 | --- | --- | --- |
-| Dispose | | Releases the lock and unregisters from `MutexManager`; safe to call more than once - a second call is a no-op once `State` is `Released` |
+| Dispose | | Releases the lock and unregisters from `MutexManager`; safe to call more than once - a second call is a no-op once `State` is `Released`. **Must be called on the thread that acquired it** |
+
+> **Dispose on the acquiring thread.** `Monitor` has thread affinity, so releasing from any other
+> thread throws `SynchronizationLockException` from `Monitor.Exit`. A `Mutex` is not something to
+> hand to another thread to clean up, and `using` in the scope that acquired it is the intended
+> shape.
 
 ### MutexState enum
 
@@ -192,9 +197,20 @@ test or attempt acquisition.
 
 | Static Method | Parameters | Description |
 | --- | --- | --- |
-| Acquire | string name | Blocks until the named mutex can be acquired, then returns it |
-| AcquireNoWait | string name | Returns the acquired `Mutex` immediately if `name` is free, or `null` without blocking if it is already held |
-| CanAcquire | string name | Returns `true` if `name` is not currently held (does not acquire it) |
+| Acquire | string name | Blocks until the named mutex can be acquired, then returns it. Throws `InvalidOperationException` if the calling thread already holds `name` - it could never be given a lock it already has, so waiting would never end |
+| AcquireNoWait | string name | Returns the acquired `Mutex` immediately if `name` is free, or `null` without blocking if it is already held - including by the calling thread |
+| CanAcquire | string name | Returns `true` if `name` is not currently registered (does not acquire it). **Advisory only** - see below |
+
+> **`CanAcquire` can be stale before you read it.** Another thread may acquire or release `name` in
+> between, and a mutex takes its lock *before* it registers, so a name can be held without yet
+> appearing in `Mutexes`. Use `AcquireNoWait` to test and take a name in one step; treat
+> `CanAcquire` as a diagnostic.
+
+> **Reacquiring on one thread is rejected, not awaited.** `Monitor` is reentrant, so the lock would
+> be handed straight back while the registry still held the first mutex under that name. `Acquire`
+> throws `InvalidOperationException` naming the mutex and the thread holding it; `AcquireNoWait`
+> returns `null`, because the name genuinely cannot be taken. Dispose the one you hold, or use a
+> different name.
 
 Example:
 
