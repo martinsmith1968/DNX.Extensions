@@ -2,29 +2,38 @@
 
 [![CI Build](https://github.com/martinsmith1968/DNX.Extensions/actions/workflows/ci-build.yml/badge.svg?branch=main)](https://github.com/martinsmith1968/DNX.Extensions/actions/workflows/ci-build.yml)
 
-A .NET package that contains the bits that are often found lacking or missing from the .NET
-standard library. It has minimal dependencies on other packages and so is designed to be
-included in your projects with little or no disruption.
+The bits that are often found lacking or missing from the .NET base class library - as extension
+methods, so your code reads at the level you are thinking at.
 
-It is designed around the premise that code should be as readable as possible at the highest
-level possible.
-
-E.g. Replaces code that would normally look something like:
 ```csharp
+// Instead of this
 var escapedCode = string.Format("{0}{1}{2}",
     code != null && code.StartsWith("[") ? null : "[",
     code,
     code != null && code.EndsWith("]") ? null : "]"
     );
-```
 
-with
-
-```csharp
+// write this
 var escapedCode = code.EnsureStartsAndEndsWith("[", "]");
 ```
 
-Replaces the previous collection [DNX.Helpers](https://github.com/martinsmith1968/DNX.Helpers)
+```csharp
+"2024-03-15".ToDateTime();                 // parse, with an Is/To pair for 17 built-in types
+status.GetDescription();                   // the [Description] off an enum value
+age.IsBetween(18, 65);                     // inclusive or exclusive bounds, 16 types
+Guard.IsNotNull(customer);                 // clears the compiler's null state at the call site
+settings.MergeWith(overrides);             // dictionary merge - unique, first or last wins
+await RunSafely.ExecuteAsync(SendAsync()); // no try/catch at the call site
+```
+
+**Three things worth knowing up front:**
+
+- **It never throws `NullReferenceException`** - a nullable parameter is one the code checks, and a
+  non-nullable reference parameter leaves null as the caller's risk. Annotated for nullable
+  reference types throughout. [More on the rule](#this-library-never-throws-nullreferenceexception)
+- **Next to no dependencies** - none at all on `net8.0` and `net10.0`; `netstandard2.0` adds
+  `Microsoft.CSharp`, for the DLR support that is in-box on modern .NET
+- **`netstandard2.0`, `net8.0` and `net10.0`**, so .NET Framework consumers are included
 
 ## Installation
 
@@ -35,6 +44,8 @@ From NuGet package explorer:
 or via the .NET CLI:
 
 `dotnet add package DNX.Extensions`
+
+Replaces the previous collection [DNX.Helpers](https://github.com/martinsmith1968/DNX.Helpers)
 
 ## Namespaces
 
